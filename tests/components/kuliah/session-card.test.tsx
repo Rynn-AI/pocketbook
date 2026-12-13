@@ -4,7 +4,7 @@ import type { ClassSessionRow } from '@/lib/kuliah/types';
 
 const session: ClassSessionRow = {
   id: '7b1c3a52-5d0e-4f43-9a51-0d6f1d6c9a01', course_id: 'c1', schedule_id: null, number: 3,
-  occurs_on: '2026-09-21', start_time: '09:00:00', end_time: '10:40:00', location: 'R. 701',
+  occurs_on: '2026-09-21', planned_on: '2026-09-21', start_time: '09:00:00', end_time: '10:40:00', location: 'R. 701',
   status: 'scheduled', source: 'auto', edited: false, topic: 'Rekursi', notes: null,
 };
 const course = { name: 'Algoritma', color: '#5b7a34' };

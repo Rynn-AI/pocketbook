@@ -52,45 +52,53 @@ export function nextSessionNumber(sessions: { number: number }[]): number {
 }
 
 /**
- * Rencana perubahan saat jadwal mata kuliah disimpan.
- * Hanya sesi auto, belum digeser, terjadwal, setelah hari ini, dan kosong yang boleh diganti;
- * nomor sesi yang sudah ada tidak pernah berubah.
+ * Rencana perubahan saat jadwal mata kuliah (atau semesternya) disimpan.
+ *
+ * - Sesi yang **dipertahankan** (sudah lewat/hari ini, berisi, batal, digeser, atau manual) tidak pernah
+ *   diubah, dan tetap memegang slot jadwal aslinya (`schedule_id` + `planned_on`), jadi tidak ada sesi
+ *   pengganti yang muncul di tanggal aslinya.
+ * - Sesi otomatis yang akan datang dan masih kosong **dibuat ulang**: semua kandidat yang tersisa dinomori
+ *   urut tanggal, mulai setelah nomor terbesar sesi yang dipertahankan. Sesi kosong yang tanggal dan
+ *   nomornya sudah sama dibiarkan (paling banyak jam/ruangannya diperbarui); sisanya dihapus dan dibuat baru.
  */
 export function planScheduleChange(a: {
   courseId: string; range: SemesterRange; schedules: ScheduleSlot[];
   existing: ClassSessionRow[]; photoSessionIds: Set<string>; today: string;
 }): { deleteIds: string[]; update: SessionTimeUpdate[]; create: NewSession[] } {
   const from = a.existing.length === 0 ? a.range.starts_on : addDays(a.today, 1);
-  const candidates = generateSessionDates(a.range, from, a.schedules);
-  const key = (scheduleId: string | null, date: string) => `${scheduleId}|${date}`;
-  const candidateByKey = new Map(candidates.map((c) => [key(c.schedule_id, c.occurs_on), c]));
-
   const replaceable = (s: ClassSessionRow) =>
     s.source === 'auto' && !s.edited && s.status === 'scheduled' && s.occurs_on > a.today && !hasContent(s, a.photoSessionIds);
 
+  const kept = a.existing.filter((s) => !replaceable(s));
+  const keptPlanned = new Set(kept.flatMap((s) => (s.schedule_id && s.planned_on ? [`${s.schedule_id}|${s.planned_on}`] : [])));
+  const keptSlots = new Set(kept.map((s) => `${s.occurs_on}|${normalizeTime(s.start_time)}`));
+
+  let number = nextSessionNumber(kept);
+  const wanted = generateSessionDates(a.range, from, a.schedules)
+    .filter((c) => !keptPlanned.has(`${c.schedule_id}|${c.occurs_on}`) && !keptSlots.has(`${c.occurs_on}|${c.start_time}`))
+    .map((c) => ({ ...c, course_id: a.courseId, number: number++, source: 'auto' as const }));
+
+  const slotKey = (scheduleId: string | null, date: string, n: number) => `${scheduleId}|${date}|${n}`;
+  const wantedByKey = new Map(wanted.map((w) => [slotKey(w.schedule_id, w.occurs_on, w.number), w]));
+
   const deleteIds: string[] = [];
   const update: SessionTimeUpdate[] = [];
-  const kept: ClassSessionRow[] = [];
-  const matched = new Set<string>();
-
+  const reused = new Set<string>();
   for (const s of a.existing) {
-    if (!replaceable(s)) { kept.push(s); continue; }
-    const k = key(s.schedule_id, s.occurs_on);
-    const c = candidateByKey.get(k);
-    if (!c) { deleteIds.push(s.id); continue; }
-    kept.push(s);
-    matched.add(k);
-    if (normalizeTime(s.start_time) !== c.start_time || normalizeTime(s.end_time) !== c.end_time || s.location !== c.location) {
-      update.push({ id: s.id, start_time: c.start_time, end_time: c.end_time, location: c.location });
+    if (!replaceable(s)) continue;
+    const k = slotKey(s.schedule_id, s.occurs_on, s.number);
+    const w = wantedByKey.get(k);
+    if (!w || reused.has(k)) {
+      deleteIds.push(s.id);
+      continue;
+    }
+    reused.add(k);
+    if (normalizeTime(s.start_time) !== w.start_time || normalizeTime(s.end_time) !== w.end_time || s.location !== w.location) {
+      update.push({ id: s.id, start_time: w.start_time, end_time: w.end_time, location: w.location });
     }
   }
 
-  const keptSlots = new Set(kept.map((s) => `${s.occurs_on}|${normalizeTime(s.start_time)}`));
-  let number = nextSessionNumber(kept);
-  const create: NewSession[] = candidates
-    .filter((c) => !matched.has(key(c.schedule_id, c.occurs_on)) && !keptSlots.has(`${c.occurs_on}|${c.start_time}`))
-    .map((c) => ({ ...c, course_id: a.courseId, number: number++, source: 'auto' as const }));
-
+  const create = wanted.filter((w) => !reused.has(slotKey(w.schedule_id, w.occurs_on, w.number)));
   return { deleteIds, update, create };
 }
 

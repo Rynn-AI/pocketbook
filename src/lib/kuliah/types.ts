@@ -44,6 +44,8 @@ export interface ClassSessionRow {
   schedule_id: string | null;
   number: number;
   occurs_on: string;
+  /** Tanggal asli dari jadwal mingguan (sesi otomatis); tidak berubah saat sesi digeser. */
+  planned_on: string | null;
   start_time: string;
   end_time: string;
   location: string | null;

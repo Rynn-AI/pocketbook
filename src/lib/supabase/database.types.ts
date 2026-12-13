@@ -81,6 +81,7 @@ export type Database = {
           notes: string | null
           number: number
           occurs_on: string
+          planned_on: string | null
           schedule_id: string | null
           source: string
           start_time: string
@@ -99,6 +100,7 @@ export type Database = {
           notes?: string | null
           number: number
           occurs_on: string
+          planned_on?: string | null
           schedule_id?: string | null
           source: string
           start_time: string
@@ -116,6 +118,7 @@ export type Database = {
           notes?: string | null
           number?: number
           occurs_on?: string
+          planned_on?: string | null
           schedule_id?: string | null
           source?: string
           start_time?: string

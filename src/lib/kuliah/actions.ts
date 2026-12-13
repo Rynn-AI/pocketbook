@@ -122,6 +122,8 @@ async function replanCourse(supabase: Db, courseId: string, today: string): Prom
         schedule_id: c.schedule_id,
         number: c.number,
         occurs_on: c.occurs_on,
+        // Tanggal asli dari jadwal; tidak ikut berubah saat sesi digeser (lihat planScheduleChange).
+        planned_on: c.occurs_on,
         start_time: c.start_time,
         end_time: c.end_time,
         location: c.location,
