@@ -25,7 +25,8 @@ const BANKNOTE_COLORS = [
   { hex: '#0f8f8a', label: 'Hijau toska, seperti Rp1.000' },
 ] as const;
 
-const DEFAULT_COLOR = BANKNOTE_COLORS[0].hex;
+// Bawaan hijau (Rp20.000), serasi dengan tema krem-sage.
+const DEFAULT_COLOR = BANKNOTE_COLORS[2].hex;
 
 function formatBalanceField(n: number): string {
   if (n === 0) return '';
@@ -126,7 +127,7 @@ export function WalletForm({
           })}
           <label
             className={cn(
-              'relative grid size-9 cursor-pointer place-items-center overflow-hidden rounded-full border border-dashed border-white/30 text-xs text-muted-foreground ring-offset-2 ring-offset-card focus-within:ring-3 focus-within:ring-ring',
+              'relative grid size-9 cursor-pointer place-items-center overflow-hidden rounded-full border border-dashed border-foreground/30 text-xs text-muted-foreground ring-offset-2 ring-offset-card focus-within:ring-3 focus-within:ring-ring',
               !isPreset && 'border-solid ring-2 ring-foreground',
             )}
             style={!isPreset ? { backgroundColor: color } : undefined}

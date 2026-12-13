@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   title: "Pocketbook",
   description: "Uang saku dan catatan kuliah dalam satu tempat.",
   applicationName: "Pocketbook",
-  appleWebApp: { capable: true, title: "Pocketbook", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Pocketbook", statusBarStyle: "default" },
   icons: {
     icon: "/icons/icon-192.png",
     apple: "/icons/apple-touch-icon.png",
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: THEME_COLOR,
-  colorScheme: "dark",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -31,7 +31,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${jakarta.variable} dark h-full antialiased`}>
+    <html lang="id" className={`${jakarta.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {children}
         <ServiceWorkerRegister />

@@ -2,14 +2,14 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { Amount } from './amount';
 
-export const FALLBACK_WALLET_COLOR = '#5b6b8c';
+export const FALLBACK_WALLET_COLOR = '#8a7563';
 
-/** Latar kartu dari warna dompet, diredam ke arah "malam" supaya teks putih tetap terbaca. */
+/** Latar kartu dari warna dompet, diredam ke arah cokelat kopi supaya teks putih tetap terbaca. */
 export function banknoteBackground(color: string | null): string {
   const c = color ?? FALLBACK_WALLET_COLOR;
   return [
-    'linear-gradient(to top, rgb(0 0 0 / 0.38), transparent 62%)',
-    `linear-gradient(135deg, color-mix(in oklab, ${c} 72%, #0e1424) 0%, color-mix(in oklab, ${c} 40%, #0e1424) 100%)`,
+    'linear-gradient(to top, rgb(30 22 16 / 0.4), transparent 62%)',
+    `linear-gradient(135deg, color-mix(in oklab, ${c} 80%, #2e2520) 0%, color-mix(in oklab, ${c} 52%, #2e2520) 100%)`,
   ].join(', ');
 }
 
@@ -48,7 +48,7 @@ export function BanknoteCard({
     <Link
       href={href}
       className={cn(
-        'relative isolate flex aspect-[1.62] flex-col justify-between overflow-hidden rounded-[1.35rem] p-4 text-white shadow-[0_18px_40px_-22px_rgb(0_0_0/0.9)] ring-1 ring-white/12 transition-transform outline-none active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-ring',
+        'relative isolate flex aspect-[1.62] flex-col justify-between overflow-hidden rounded-[1.35rem] p-4 text-white shadow-[0_18px_36px_-20px_rgb(58_47_40/0.55)] ring-1 ring-white/12 transition-transform outline-none active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-ring',
         archived && 'opacity-70',
         className,
       )}

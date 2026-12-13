@@ -26,7 +26,7 @@ export function WalletItem({
 
   if (editing) {
     return (
-      <li className="rounded-2xl bg-white/[0.03] p-3">
+      <li className="rounded-2xl bg-card p-3">
         <WalletForm
           groups={groups}
           initial={{
@@ -49,7 +49,7 @@ export function WalletItem({
       {/* Uang kertas mini sebagai penanda warna dompet. */}
       <span
         aria-hidden="true"
-        className="relative isolate h-8 w-12 shrink-0 overflow-hidden rounded-md ring-1 ring-white/12"
+        className="relative isolate h-8 w-12 shrink-0 overflow-hidden rounded-md ring-1 ring-black/10"
         style={{ background: banknoteBackground(wallet.color) }}
       >
         <Guilloche className="-z-10 opacity-30" />

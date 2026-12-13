@@ -77,7 +77,7 @@ async function UangContent() {
           >
             <span className="font-semibold">Belum ada dompet</span>
             <span className="text-sm text-muted-foreground">Tambahkan dompet pertamamu, misalnya uang tunai atau rekening bank.</span>
-            <span className="mt-2 text-sm font-semibold text-primary">Tambah dompet</span>
+            <span className="mt-2 text-sm font-semibold text-primary-ink">Tambah dompet</span>
           </Link>
         ) : (
           <>

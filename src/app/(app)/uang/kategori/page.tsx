@@ -24,7 +24,7 @@ function CategoryList({ title, kind, categories }: { title: string; kind: Catego
                 <CategoryIcon name={c.name} kind={kind} className="size-9" />
                 <span className="truncate font-medium">{c.name}</span>
                 {c.system_key && (
-                  <span className="shrink-0 rounded-full bg-white/6 px-2 py-0.5 text-xs text-muted-foreground">bawaan</span>
+                  <span className="shrink-0 rounded-full bg-foreground/8 px-2 py-0.5 text-xs text-muted-foreground">bawaan</span>
                 )}
               </span>
               {!c.system_key && (

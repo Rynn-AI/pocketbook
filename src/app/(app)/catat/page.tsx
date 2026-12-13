@@ -38,7 +38,7 @@ async function CatatContent() {
         >
           <span className="font-semibold">Belum ada dompet</span>
           <span className="text-sm text-muted-foreground">Transaksi dicatat ke sebuah dompet. Tambahkan satu dulu.</span>
-          <span className="mt-2 text-sm font-semibold text-primary">Tambah dompet dulu</span>
+          <span className="mt-2 text-sm font-semibold text-primary-ink">Tambah dompet dulu</span>
         </Link>
       </section>
     );

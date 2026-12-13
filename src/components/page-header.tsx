@@ -48,7 +48,7 @@ export function SectionHeading({
       {link && (
         <Link
           href={link.href}
-          className="inline-flex h-10 items-center rounded-full px-2 text-sm font-semibold text-primary hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="inline-flex h-10 items-center rounded-full px-2 text-sm font-semibold text-primary-ink hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           {link.label}
         </Link>

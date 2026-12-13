@@ -7,7 +7,7 @@ export const monthLabel = (month: string) =>
   );
 
 const arrow =
-  'grid size-11 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none';
+  'grid size-11 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none';
 
 /** Pindah bulan: ‹ Desember 2026 ›. */
 export function MonthSwitcher({ month, prevHref, nextHref }: { month: string; prevHref: string; nextHref: string }) {

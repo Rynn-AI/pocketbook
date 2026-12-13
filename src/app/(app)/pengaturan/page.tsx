@@ -31,7 +31,7 @@ async function PengaturanContent() {
         <div className="surface flex flex-wrap items-center gap-4 p-4">
           <span
             aria-hidden="true"
-            className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/15 text-lg font-bold text-primary uppercase"
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/15 text-lg font-bold text-primary-ink uppercase"
           >
             {email.charAt(0)}
           </span>

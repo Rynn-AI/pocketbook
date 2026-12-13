@@ -40,7 +40,7 @@ export function TxItem({
       <Link
         href={href}
         className={cn(
-          'flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors outline-none hover:bg-white/[0.04] focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-white/[0.06]',
+          'flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors outline-none hover:bg-foreground/[0.05] focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-foreground/[0.08]',
           isFee && 'min-h-11 py-1.5 pl-8',
         )}
       >

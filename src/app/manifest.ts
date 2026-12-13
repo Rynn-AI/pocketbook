@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
-/** Warna latar aplikasi ("malam"): bilah status HP menyatu dengan halaman. */
-export const THEME_COLOR = '#0e1424';
+/** Warna latar aplikasi (krem): bilah status HP menyatu dengan halaman. */
+export const THEME_COLOR = '#f2ead6';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

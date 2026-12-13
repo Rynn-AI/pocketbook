@@ -88,7 +88,7 @@ async function RingkasanContent({ searchParams }: Pick<PageProps<'/uang/ringkasa
                     <li key={c.categoryId}>
                       <Link
                         href={`/uang/riwayat?bulan=${month}&kategori=${c.categoryId}`}
-                        className="flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors hover:bg-white/[0.04] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                        className="flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors hover:bg-foreground/[0.05] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                       >
                         <CategoryIcon name={name} kind="expense" />
                         <span className="min-w-0 flex-1 space-y-2">
@@ -97,7 +97,7 @@ async function RingkasanContent({ searchParams }: Pick<PageProps<'/uang/ringkasa
                             <span className="shrink-0 font-semibold tabular-nums">{formatRupiah(c.total)}</span>
                           </span>
                           <span className="flex items-center gap-3">
-                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/6">
+                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/8">
                               <span
                                 className="block h-full rounded-full bg-primary"
                                 style={{ width: `${width}%` }}

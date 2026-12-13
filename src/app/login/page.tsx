@@ -12,13 +12,13 @@ export default function LoginPage() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80">
         <span
           className="absolute -top-6 -right-16 h-52 w-80 rotate-[-12deg] overflow-hidden rounded-[1.6rem] opacity-80"
-          style={{ background: banknoteBackground('#2f6fd6') }}
+          style={{ background: banknoteBackground('#2f9e5a') }}
         >
           <Guilloche />
         </span>
         <span
           className="absolute top-24 -right-28 h-52 w-80 rotate-[-4deg] overflow-hidden rounded-[1.6rem] opacity-90"
-          style={{ background: banknoteBackground('#d64545') }}
+          style={{ background: banknoteBackground('#a0703f') }}
         >
           <Guilloche />
         </span>

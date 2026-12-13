@@ -13,18 +13,18 @@ function BottomNavView({ pathname }: { pathname: string | null }) {
       aria-label="Navigasi utama"
       className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 md:hidden"
     >
-      <ul className="mx-auto grid h-16 max-w-md grid-cols-4 items-center rounded-[1.75rem] border border-white/10 bg-card/80 shadow-[0_16px_40px_-14px_rgb(0_0_0/0.8)] backdrop-blur-xl">
+      <ul className="mx-auto grid h-16 max-w-md grid-cols-4 items-center rounded-[1.75rem] border border-border bg-card/85 shadow-[0_16px_36px_-16px_rgb(58_47_40/0.45)] backdrop-blur-xl">
         {NAV_ITEMS.map((item) => {
           const active = pathname !== null && isActive(pathname, item.href);
           if (item.primary) {
             return (
               <li key={item.href} className="flex justify-center">
-                {/* Tombol "koin": aksi utama, mencatat transaksi. */}
+                {/* Tombol utama (hijau sage): mencatat transaksi. */}
                 <Link
                   href={item.href}
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
-                  className="-mt-8 grid size-15 place-items-center rounded-full bg-primary text-primary-foreground shadow-[inset_0_0_0_3px_rgb(0_0_0/0.12),inset_0_-6px_10px_rgb(0_0_0/0.15),0_10px_24px_-8px_rgb(245_181_68/0.55)] ring-[6px] ring-background transition-transform outline-none active:scale-95 focus-visible:ring-ring/60"
+                  className="-mt-8 grid size-15 place-items-center rounded-full bg-primary text-primary-foreground shadow-[inset_0_0_0_3px_rgb(0_0_0/0.08),inset_0_-6px_10px_rgb(0_0_0/0.1),0_10px_24px_-8px_rgb(111_138_63/0.6)] ring-[6px] ring-background transition-transform outline-none active:scale-95 focus-visible:ring-ring/60"
                 >
                   <NavIcon href={item.href} className="size-7" strokeWidth={2.6} />
                 </Link>
@@ -43,7 +43,7 @@ function BottomNavView({ pathname }: { pathname: string | null }) {
               >
                 <NavIcon href={item.href} className="size-[1.35rem]" strokeWidth={active ? 2.4 : 2} />
                 {item.label}
-                {active && <span aria-hidden="true" className="absolute top-0.5 h-1 w-5 rounded-full bg-primary" />}
+                {active && <span aria-hidden="true" className="absolute top-0.5 h-1 w-5 rounded-full bg-primary-ink" />}
               </Link>
             </li>
           );

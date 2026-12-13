@@ -206,7 +206,7 @@ export function QuickAddForm({
         </Label>
         <div
           className={cn(
-            'flex items-baseline gap-2 border-b-2 border-white/10 pb-1 transition-colors',
+            'flex items-baseline gap-2 border-b-2 border-foreground/15 pb-1 transition-colors',
             KIND_UNDERLINE[kind],
           )}
         >
@@ -222,7 +222,7 @@ export function QuickAddForm({
               setAmount(e.target.value);
               setSaved(false);
             }}
-            className="w-full min-w-0 bg-transparent py-1 text-[2.75rem] leading-tight font-extrabold tracking-[-0.03em] tabular-nums outline-none placeholder:text-white/15"
+            className="w-full min-w-0 bg-transparent py-1 text-[2.75rem] leading-tight font-extrabold tracking-[-0.03em] tabular-nums outline-none placeholder:text-foreground/20"
           />
         </div>
       </div>
@@ -243,7 +243,7 @@ export function QuickAddForm({
                     'inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                     picked
                       ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border bg-white/[0.03] hover:bg-white/[0.07]',
+                      : 'border-border bg-card hover:bg-accent',
                   )}
                 >
                   <CategoryGlyph name={c.name} kind={kind} className={cn('size-4', !picked && 'text-muted-foreground')} />
