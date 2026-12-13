@@ -70,6 +70,320 @@ export type Database = {
         }
         Relationships: []
       }
+      class_sessions: {
+        Row: {
+          course_id: string
+          created_at: string
+          edited: boolean
+          end_time: string
+          id: string
+          location: string | null
+          notes: string | null
+          number: number
+          occurs_on: string
+          schedule_id: string | null
+          source: string
+          start_time: string
+          status: string
+          topic: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          edited?: boolean
+          end_time: string
+          id?: string
+          location?: string | null
+          notes?: string | null
+          number: number
+          occurs_on: string
+          schedule_id?: string | null
+          source: string
+          start_time: string
+          status?: string
+          topic?: string | null
+          user_id?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          edited?: boolean
+          end_time?: string
+          id?: string
+          location?: string | null
+          notes?: string | null
+          number?: number
+          occurs_on?: string
+          schedule_id?: string | null
+          source?: string
+          start_time?: string
+          status?: string
+          topic?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_sessions_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_sessions_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "course_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_documents: {
+        Row: {
+          course_id: string
+          created_at: string
+          file_name: string
+          id: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          file_name: string
+          id?: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+          title: string
+          user_id?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          file_name?: string
+          id?: string
+          mime_type?: string
+          size_bytes?: number
+          storage_path?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_documents_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_schedules: {
+        Row: {
+          class_code: string | null
+          course_id: string
+          created_at: string
+          end_time: string
+          id: string
+          location: string | null
+          start_time: string
+          user_id: string
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          class_code?: string | null
+          course_id: string
+          created_at?: string
+          end_time: string
+          id?: string
+          location?: string | null
+          start_time: string
+          user_id?: string
+          weekday: number
+        }
+        Update: {
+          class_code?: string | null
+          course_id?: string
+          created_at?: string
+          end_time?: string
+          id?: string
+          location?: string | null
+          start_time?: string
+          user_id?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_schedules_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      courses: {
+        Row: {
+          code: string | null
+          color: string
+          created_at: string
+          id: string
+          lecturer: string | null
+          name: string
+          semester_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code?: string | null
+          color: string
+          created_at?: string
+          id?: string
+          lecturer?: string | null
+          name: string
+          semester_id: string
+          user_id?: string
+        }
+        Update: {
+          code?: string | null
+          color?: string
+          created_at?: string
+          id?: string
+          lecturer?: string | null
+          name?: string
+          semester_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courses_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      semester_breaks: {
+        Row: {
+          created_at: string
+          ends_on: string
+          id: string
+          label: string | null
+          semester_id: string
+          starts_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_on: string
+          id?: string
+          label?: string | null
+          semester_id: string
+          starts_on: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          ends_on?: string
+          id?: string
+          label?: string | null
+          semester_id?: string
+          starts_on?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "semester_breaks_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      semesters: {
+        Row: {
+          created_at: string
+          ends_on: string
+          id: string
+          is_active: boolean
+          name: string
+          starts_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_on: string
+          id?: string
+          is_active?: boolean
+          name: string
+          starts_on: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          ends_on?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          starts_on?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      session_photos: {
+        Row: {
+          created_at: string
+          height: number
+          id: string
+          session_id: string
+          size_bytes: number
+          storage_path: string
+          user_id: string
+          width: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          height: number
+          id?: string
+          session_id: string
+          size_bytes: number
+          storage_path: string
+          user_id?: string
+          width: number
+        }
+        Update: {
+          created_at?: string
+          height?: number
+          id?: string
+          session_id?: string
+          size_bytes?: number
+          storage_path?: string
+          user_id?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_photos_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "class_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           amount: number
