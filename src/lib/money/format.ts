@@ -3,6 +3,11 @@ function groupThousands(n: number): string {
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
+/** Isi awal field nominal: 25000 → "25.000" (tanpa "Rp"). */
+export function formatAmountField(amount: number): string {
+  return groupThousands(Math.abs(Math.trunc(amount)));
+}
+
 /** 15000 → "Rp 15.000", -25000 → "-Rp 25.000". Spasi biasa setelah "Rp". */
 export function formatRupiah(amount: number): string {
   const sign = amount < 0 ? '-' : '';

@@ -1,0 +1,66 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { todayJakarta } from '@/lib/dates';
+import { getCategories, getTransaction, getWalletData } from '@/lib/money/queries';
+import type { TransactionInput } from '@/lib/money/schemas';
+import type { TxRow } from '@/lib/money/types';
+import { EditTransaction } from './edit-transaction';
+
+export const metadata: Metadata = { title: 'Edit transaksi · Pocketbook' };
+
+function toInput(main: TxRow, fee: TxRow | null): TransactionInput {
+  const note = main.note ?? undefined;
+  if (main.kind === 'transfer') {
+    return {
+      kind: 'transfer',
+      amount: main.amount,
+      walletId: main.wallet_id,
+      toWalletId: main.to_wallet_id ?? '',
+      occurredOn: main.occurred_on,
+      note,
+      fee: fee?.amount,
+    };
+  }
+  return {
+    kind: main.kind,
+    amount: main.amount,
+    walletId: main.wallet_id,
+    categoryId: main.category_id ?? '',
+    occurredOn: main.occurred_on,
+    note,
+  };
+}
+
+export default async function EditTransaksiPage({ params }: PageProps<'/uang/transaksi/[id]'>) {
+  const { id } = await params;
+  const [found, { wallets }, categories] = await Promise.all([getTransaction(id), getWalletData(), getCategories()]);
+  if (!found) notFound();
+
+  const { main, fee } = found;
+  // Dompet arsip yang dipakai transaksi ini tetap harus bisa dipilih saat edit.
+  const used = new Set([main.wallet_id, main.to_wallet_id]);
+  const selectable = wallets.filter((w) => !w.archived || used.has(w.id));
+
+  return (
+    <section className="mx-auto max-w-lg space-y-4">
+      <div className="space-y-1">
+        <Link href="/uang/riwayat" className="text-sm text-muted-foreground hover:underline">
+          ‹ Riwayat
+        </Link>
+        <h1 className="text-2xl font-semibold">Edit transaksi</h1>
+      </div>
+      <EditTransaction
+        id={main.id}
+        initial={toInput(main, fee)}
+        wallets={selectable}
+        categories={categories}
+        defaults={{
+          expense: { walletId: main.wallet_id, categoryId: null },
+          income: { walletId: main.wallet_id, categoryId: null },
+        }}
+        today={todayJakarta()}
+      />
+    </section>
+  );
+}

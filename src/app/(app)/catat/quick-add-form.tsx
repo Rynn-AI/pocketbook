@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ActionResult } from '@/lib/money/actions';
-import { parseRupiahInput } from '@/lib/money/format';
+import { formatAmountField, parseRupiahInput } from '@/lib/money/format';
 import type { TransactionInput } from '@/lib/money/schemas';
 import type { CategoryRow, TxKind, WalletRow } from '@/lib/money/types';
 import { cn } from '@/lib/utils';
@@ -28,21 +28,40 @@ export interface QuickAddFormProps {
   onSubmit: (input: TransactionInput) => Promise<ActionResult>;
   /** Hari ini di WIB, dihitung di server lewat todayJakarta(). */
   today: string;
+  /** Mode edit: nilai awal form. */
+  initial?: TransactionInput;
+  submitLabel?: string;
 }
 
 function otherWallet(wallets: WalletRow[], not: string | null): string {
   return wallets.find((w) => w.id !== not)?.id ?? '';
 }
 
-export function QuickAddForm({ wallets, categories, defaults, onSubmit, today }: QuickAddFormProps) {
-  const [kind, setKind] = useState<TxKind>('expense');
-  const [amount, setAmount] = useState('');
-  const [categoryId, setCategoryId] = useState<string | null>(defaults.expense.categoryId);
-  const [walletId, setWalletId] = useState(defaults.expense.walletId ?? wallets[0]?.id ?? '');
-  const [toWalletId, setToWalletId] = useState(() => otherWallet(wallets, walletId));
-  const [fee, setFee] = useState('');
-  const [occurredOn, setOccurredOn] = useState(today);
-  const [note, setNote] = useState('');
+export function QuickAddForm({
+  wallets,
+  categories,
+  defaults,
+  onSubmit,
+  today,
+  initial,
+  submitLabel = 'Simpan',
+}: QuickAddFormProps) {
+  const [kind, setKind] = useState<TxKind>(initial?.kind ?? 'expense');
+  const [amount, setAmount] = useState(initial ? formatAmountField(initial.amount) : '');
+  const [categoryId, setCategoryId] = useState<string | null>(
+    initial ? (initial.kind === 'transfer' ? defaults.expense.categoryId : initial.categoryId) : defaults.expense.categoryId,
+  );
+  const [walletId, setWalletId] = useState(
+    initial?.walletId ?? defaults.expense.walletId ?? wallets[0]?.id ?? '',
+  );
+  const [toWalletId, setToWalletId] = useState(() =>
+    initial?.kind === 'transfer' ? initial.toWalletId : otherWallet(wallets, walletId),
+  );
+  const [fee, setFee] = useState(
+    initial?.kind === 'transfer' && initial.fee ? formatAmountField(initial.fee) : '',
+  );
+  const [occurredOn, setOccurredOn] = useState(initial?.occurredOn ?? today);
+  const [note, setNote] = useState(initial?.note ?? '');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -267,7 +286,7 @@ export function QuickAddForm({ wallets, categories, defaults, onSubmit, today }:
       )}
 
       <Button type="submit" className="h-12 w-full text-base" disabled={pending}>
-        {pending ? 'Menyimpan…' : 'Simpan'}
+        {pending ? 'Menyimpan…' : submitLabel}
       </Button>
     </form>
   );

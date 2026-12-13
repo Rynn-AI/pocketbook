@@ -117,6 +117,51 @@ describe('QuickAddForm', () => {
     expect(screen.getByLabelText('Dompet')).toHaveValue('w-cash');
   });
 
+  it('dengan initial (edit): field terisi dan onSubmit menerima nilai yang diubah', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(async (): Promise<ActionResult> => ({ ok: true }));
+    render(
+      <QuickAddForm
+        wallets={wallets}
+        categories={categories}
+        defaults={defaults}
+        onSubmit={onSubmit}
+        today={TODAY}
+        submitLabel="Simpan perubahan"
+        initial={{ kind: 'expense', amount: 25000, walletId: 'w-bca', categoryId: 'c-transport', occurredOn: '2026-12-01', note: 'ojek' }}
+      />,
+    );
+    expect(amountInput()).toHaveValue('25.000');
+    expect(screen.getByRole('button', { name: 'Transport' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Dompet')).toHaveValue('w-bca');
+    expect(screen.getByLabelText('Tanggal')).toHaveValue('2026-12-01');
+    expect(screen.getByLabelText('Catatan (opsional)')).toHaveValue('ojek');
+
+    await user.clear(amountInput());
+    await user.type(amountInput(), '30.000');
+    await user.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: 'expense', amount: 30000, walletId: 'w-bca', categoryId: 'c-transport', occurredOn: '2026-12-01', note: 'ojek',
+    });
+  });
+
+  it('dengan initial transfer: tujuan dan biaya admin terisi', () => {
+    render(
+      <QuickAddForm
+        wallets={wallets}
+        categories={categories}
+        defaults={defaults}
+        onSubmit={vi.fn()}
+        today={TODAY}
+        initial={{ kind: 'transfer', amount: 200000, walletId: 'w-bca', toWalletId: 'w-cash', occurredOn: TODAY, fee: 2500 }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Transfer' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Dari dompet')).toHaveValue('w-bca');
+    expect(screen.getByLabelText('Ke dompet')).toHaveValue('w-cash');
+    expect(screen.getByLabelText('Biaya admin (opsional)')).toHaveValue('2.500');
+  });
+
   it('gagal → pesan error tampil dan isi form tetap', async () => {
     const { user } = setup(vi.fn(async (): Promise<ActionResult> => ({ ok: false, error: 'X' })));
     await user.type(amountInput(), '15000');

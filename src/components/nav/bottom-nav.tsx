@@ -2,14 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Suspense } from 'react';
 import { cn } from '@/lib/utils';
 import { NAV_ITEMS, isActive } from './nav-items';
 import { NavIcon } from './nav-icon';
 
-/** Bilah navigasi bawah untuk layar < 768px. */
-export function BottomNav() {
-  const pathname = usePathname();
-
+function BottomNavView({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Navigasi utama"
@@ -17,7 +15,7 @@ export function BottomNav() {
     >
       <ul className="mx-auto grid h-16 max-w-md grid-cols-4 items-center">
         {NAV_ITEMS.map((item) => {
-          const active = isActive(pathname, item.href);
+          const active = pathname !== null && isActive(pathname, item.href);
           if (item.primary) {
             return (
               <li key={item.href} className="flex justify-center">
@@ -50,5 +48,19 @@ export function BottomNav() {
         })}
       </ul>
     </nav>
+  );
+}
+
+function ActiveBottomNav() {
+  return <BottomNavView pathname={usePathname()} />;
+}
+
+/** Bilah navigasi bawah untuk layar < 768px. */
+export function BottomNav() {
+  // usePathname() hanya ada saat runtime: tampilkan menu tanpa sorotan dulu, lalu sorotan menyusul.
+  return (
+    <Suspense fallback={<BottomNavView pathname={null} />}>
+      <ActiveBottomNav />
+    </Suspense>
   );
 }
