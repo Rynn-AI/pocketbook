@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pocketbook
 
-## Getting Started
+*Pocketbook: your wallet and your lecture notes, in one place.*
 
-First, run the development server:
+Aplikasi pribadi untuk mencatat uang saku dan (segera) catatan kuliah. Bisa dibuka di laptop dan diinstal sebagai aplikasi (PWA) di HP Android, dengan data yang selalu sinkron. Tampilan berbahasa Indonesia.
+
+## Fitur (Rencana 1: Uang)
+
+- **Dompet dan grup** (Cash, Bank, E-wallet, Tabungan). Saldo tidak disimpan, tetapi selalu dihitung dari saldo awal ditambah transaksi.
+- **Catat cepat**: pemasukan, pengeluaran, dan transfer antardompet dengan biaya admin opsional. Dompet dan kategori terakhir sudah terpilih otomatis.
+- **Beranda saldo**: total saldo, saldo per grup dan per dompet, serta pengeluaran bulan ini.
+- **Riwayat** per tanggal, dengan filter bulan, dompet, dan kategori. Semua transaksi bisa diedit dan dihapus.
+- **Ringkasan bulanan**: pemasukan, pengeluaran, selisih, dan pengeluaran per kategori. Transfer tidak pernah dihitung sebagai pemasukan atau pengeluaran.
+
+## Teknologi
+
+- [Next.js](https://nextjs.org) (App Router, TypeScript) + Tailwind CSS + [shadcn/ui](https://ui.shadcn.com)
+- [Supabase](https://supabase.com): Postgres, Auth, dan Row Level Security per pengguna
+- [Zod](https://zod.dev) untuk validasi input, [Vitest](https://vitest.dev) + Testing Library untuk tes
+- Hosting di [Vercel](https://vercel.com)
+
+Semua aturan hitungan uang ada di fungsi murni `src/lib/money/*` dan dites. Zona waktu aplikasi selalu `Asia/Jakarta`.
+
+## Menjalankan secara lokal
+
+Butuh Node.js 20 atau lebih baru, dan sebuah proyek Supabase (paket gratis sudah cukup).
 
 ```bash
+npm i
+cp .env.example .env.local   # lalu isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Skema database ada di `supabase/migrations/`. Terapkan ke proyek Supabase dengan:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx supabase login
+npx supabase link --project-ref <ref>
+npx supabase db push
+```
 
-## Learn More
+## Perintah lain
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test            # tes (Vitest)
+npm run lint        # ESLint
+npx tsc --noEmit    # cek tipe (jalankan `npx next typegen` dulu kalau tipe rute belum ada)
+npm run build       # build produksi
+```
