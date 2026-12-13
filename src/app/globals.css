@@ -2,14 +2,15 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Pocketbook hanya punya satu tema (gelap, "buku saku malam"). <html> memakai class
+   `dark` supaya varian dark: di komponen shadcn ikut tema ini. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-sans: var(--font-jakarta);
+  --font-heading: var(--font-jakarta);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,6 +40,10 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  /* Arti uang: masuk, keluar, pindah. */
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-transfer: var(--transfer);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -48,73 +53,51 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+  Palet "buku saku malam"
+  malam   #0E1424  latar
+  lapis   #161E33  permukaan kartu/daftar
+  kertas  #EDF1F7  teks utama
+  kabut   #93A0B8  teks sekunder (kontras ~6.9:1 di atas malam)
+  koin    #F5B544  aksi utama (tombol catat, simpan, fokus)
+*/
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: #0e1424;
+  --foreground: #edf1f7;
+  --card: #161e33;
+  --card-foreground: #edf1f7;
+  --popover: #1b2440;
+  --popover-foreground: #edf1f7;
+  --primary: #f5b544;
+  --primary-foreground: #241703;
+  --secondary: #1e2842;
+  --secondary-foreground: #edf1f7;
+  --muted: #1b2440;
+  --muted-foreground: #93a0b8;
+  --accent: #222c4a;
+  --accent-foreground: #edf1f7;
+  --destructive: #fb7185;
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: #f5b544;
+  --income: #4ade80;
+  --expense: #fb8a9c;
+  --transfer: #93c5fd;
+  --chart-1: #f5b544;
+  --chart-2: #93c5fd;
+  --chart-3: #4ade80;
+  --chart-4: #fb8a9c;
+  --chart-5: #c4b5fd;
+  --radius: 0.875rem;
+  --sidebar: #111829;
+  --sidebar-foreground: #edf1f7;
+  --sidebar-primary: #f5b544;
+  --sidebar-primary-foreground: #241703;
+  --sidebar-accent: #1b2440;
+  --sidebar-accent-foreground: #edf1f7;
+  --sidebar-border: rgb(255 255 255 / 0.08);
+  --sidebar-ring: #f5b544;
 }
 
 @layer base {
@@ -123,8 +106,50 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Cahaya lembut di pojok atas, seperti lampu meja di atas buku saku. */
+    background-image: radial-gradient(120% 60% at 100% -10%, rgb(245 181 68 / 0.07), transparent 60%),
+      radial-gradient(90% 50% at -10% 0%, rgb(147 197 253 / 0.06), transparent 55%);
+    background-attachment: fixed;
   }
   html {
     @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Tanggal & bulan bawaan browser ikut tema gelap. */
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="month"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.8);
+  }
+}
+
+/* Permukaan untuk daftar & formulir: satu tingkat di atas latar. */
+@utility surface {
+  border-radius: 1.5rem;
+  border: 1px solid var(--border);
+  background-color: color-mix(in oklab, var(--card) 78%, transparent);
+}
+
+@layer utilities {
+  /* Satu-satunya animasi otomatis: kartu dompet muncul berurutan di Beranda. */
+  .deal-in {
+    animation: deal-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+}
+
+@keyframes deal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(-1.5deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deal-in {
+    animation: none;
   }
 }

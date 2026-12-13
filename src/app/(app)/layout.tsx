@@ -9,7 +9,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <Sidebar />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-8">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-36 md:px-10 md:pt-10 md:pb-12">
         <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
       </main>
       <BottomNav />

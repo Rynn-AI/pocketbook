@@ -1,5 +1,5 @@
 const EXACT_PUBLIC = new Set(['/login', '/manifest.webmanifest', '/sw.js']);
-const PREFIX_PUBLIC = ['/icons/'];
+const PREFIX_PUBLIC = ['/icons/', '/patterns/'];
 
 /** Halaman/berkas yang boleh dibuka tanpa login. */
 export function isPublicPath(pathname: string): boolean {

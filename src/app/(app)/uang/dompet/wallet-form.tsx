@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { NativeSelect } from '@/components/native-select';
@@ -11,8 +12,20 @@ import type { ActionResult } from '@/lib/money/actions';
 import { parseBalanceInput } from '@/lib/money/format';
 import type { WalletInput } from '@/lib/money/schemas';
 import type { WalletGroupRow } from '@/lib/money/types';
+import { cn } from '@/lib/utils';
 
-const DEFAULT_COLOR = '#0f766e';
+/** Warna pilihan, diambil dari warna uang kertas Rupiah. */
+const BANKNOTE_COLORS = [
+  { hex: '#d64545', label: 'Merah, seperti Rp100.000' },
+  { hex: '#2f6fd6', label: 'Biru, seperti Rp50.000' },
+  { hex: '#2f9e5a', label: 'Hijau, seperti Rp20.000' },
+  { hex: '#7c4dcc', label: 'Ungu, seperti Rp10.000' },
+  { hex: '#a0703f', label: 'Cokelat, seperti Rp5.000' },
+  { hex: '#6b7a90', label: 'Abu-abu, seperti Rp2.000' },
+  { hex: '#0f8f8a', label: 'Hijau toska, seperti Rp1.000' },
+] as const;
+
+const DEFAULT_COLOR = BANKNOTE_COLORS[0].hex;
 
 function formatBalanceField(n: number): string {
   if (n === 0) return '';
@@ -41,10 +54,11 @@ export function WalletForm({
   const [balance, setBalance] = useState(formatBalanceField(initial?.initialBalance ?? 0));
   const [color, setColor] = useState(initial?.color ?? DEFAULT_COLOR);
   const { run, pending, error, setError } = useAction();
+  const isPreset = BANKNOTE_COLORS.some((c) => c.hex === color.toLowerCase());
 
   return (
     <form
-      className="grid gap-3 sm:grid-cols-2"
+      className="grid gap-4 sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
         const initialBalance = parseBalanceInput(balance);
@@ -88,16 +102,47 @@ export function WalletForm({
           onChange={(e) => setBalance(e.target.value)}
         />
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={`${id}-color`}>Warna</Label>
-        <input
-          id={`${id}-color`}
-          type="color"
-          value={color}
-          onChange={(e) => setColor(e.target.value)}
-          className="h-10 w-16 cursor-pointer rounded-lg border border-input bg-background p-1"
-        />
-      </div>
+      <fieldset className="space-y-1.5">
+        <legend className="mb-1.5 text-sm font-medium">Warna</legend>
+        <div className="flex flex-wrap items-center gap-2">
+          {BANKNOTE_COLORS.map((c) => {
+            const picked = color.toLowerCase() === c.hex;
+            return (
+              <button
+                key={c.hex}
+                type="button"
+                aria-label={c.label}
+                aria-pressed={picked}
+                onClick={() => setColor(c.hex)}
+                className={cn(
+                  'grid size-9 place-items-center rounded-full ring-offset-2 ring-offset-card transition-transform outline-none active:scale-90 focus-visible:ring-3 focus-visible:ring-ring',
+                  picked && 'ring-2 ring-foreground',
+                )}
+                style={{ backgroundColor: c.hex }}
+              >
+                {picked && <Check className="size-4 text-white" aria-hidden="true" />}
+              </button>
+            );
+          })}
+          <label
+            className={cn(
+              'relative grid size-9 cursor-pointer place-items-center overflow-hidden rounded-full border border-dashed border-white/30 text-xs text-muted-foreground ring-offset-2 ring-offset-card focus-within:ring-3 focus-within:ring-ring',
+              !isPreset && 'border-solid ring-2 ring-foreground',
+            )}
+            style={!isPreset ? { backgroundColor: color } : undefined}
+          >
+            <span className="sr-only">Warna lain</span>
+            {isPreset && <span aria-hidden="true">+</span>}
+            <input
+              id={`${id}-color`}
+              type="color"
+              value={color}
+              onChange={(e) => setColor(e.target.value)}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+          </label>
+        </div>
+      </fieldset>
       <div className="flex items-center gap-2 sm:col-span-2">
         <Button type="submit" disabled={pending}>
           {submitLabel}

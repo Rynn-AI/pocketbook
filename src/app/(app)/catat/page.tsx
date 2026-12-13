@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageHeader } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { todayJakartaNow } from '@/lib/today';
 import { createTransaction } from '@/lib/money/actions';
@@ -29,11 +30,15 @@ async function CatatContent() {
 
   if (active.length === 0) {
     return (
-      <section className="space-y-3">
-        <h1 className="text-2xl font-semibold">Catat</h1>
-        <p className="text-muted-foreground">Belum ada dompet.</p>
-        <Link href="/uang/dompet" className="font-medium text-primary underline-offset-4 hover:underline">
-          Tambah dompet dulu
+      <section className="mx-auto max-w-lg">
+        <PageHeader title="Catat" />
+        <Link
+          href="/uang/dompet"
+          className="surface flex flex-col items-start gap-1 border-dashed p-5 transition-colors hover:bg-card"
+        >
+          <span className="font-semibold">Belum ada dompet</span>
+          <span className="text-sm text-muted-foreground">Transaksi dicatat ke sebuah dompet. Tambahkan satu dulu.</span>
+          <span className="mt-2 text-sm font-semibold text-primary">Tambah dompet dulu</span>
         </Link>
       </section>
     );
@@ -45,8 +50,8 @@ async function CatatContent() {
   };
 
   return (
-    <section className="mx-auto max-w-lg space-y-4">
-      <h1 className="sr-only">Catat transaksi</h1>
+    <section className="mx-auto max-w-lg">
+      <PageHeader title="Catat" />
       <QuickAddForm
         wallets={active}
         categories={categories}

@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageHeader, SectionHeading } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { RenameForm } from '@/components/rename-form';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { renameWalletGroup } from '@/lib/money/actions';
 import { computeTotals, computeWalletBalances } from '@/lib/money/balances';
 import { formatRupiah } from '@/lib/money/format';
@@ -33,73 +32,66 @@ async function DompetContent() {
   );
 
   return (
-    <section className="space-y-6">
-      <div className="space-y-1">
-        <Link href="/uang" className="text-sm text-muted-foreground hover:underline">
-          ‹ Uang
-        </Link>
-        <h1 className="text-2xl font-semibold">Kelola dompet</h1>
-      </div>
+    <section>
+      <PageHeader title="Dompet" back={{ href: '/uang', label: 'Uang' }} />
 
-      {groups.map((g) => {
-        const inGroup = active.filter((w) => w.group_id === g.id);
-        const total = groupTotals[g.id] ?? 0;
-        return (
-          <Card key={g.id}>
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-              <CardTitle className="flex items-baseline gap-2">
-                {g.name}
-                <span className="text-sm font-normal text-muted-foreground tabular-nums">{formatRupiah(total)}</span>
-              </CardTitle>
-              <RenameForm name={g.name} label={`Nama baru grup ${g.name}`} onRename={renameWalletGroup.bind(null, g.id)} />
-            </CardHeader>
-            <CardContent>
+      <div className="space-y-7">
+        {groups.map((g) => {
+          const inGroup = active.filter((w) => w.group_id === g.id);
+          const total = groupTotals[g.id] ?? 0;
+          return (
+            <section key={g.id} aria-label={`Grup ${g.name}`} className="surface p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-1 pb-2">
+                <h2 className="flex items-baseline gap-2 text-lg font-bold">
+                  {g.name}
+                  <span className="text-sm font-medium text-muted-foreground tabular-nums">{formatRupiah(total)}</span>
+                </h2>
+                <RenameForm name={g.name} label={`Nama baru grup ${g.name}`} onRename={renameWalletGroup.bind(null, g.id)} />
+              </div>
               {inGroup.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Belum ada dompet di grup ini.</p>
+                <p className="px-2 pb-2 text-sm text-muted-foreground">Belum ada dompet di grup ini.</p>
               ) : (
-                <ul className="divide-y">
+                <ul className="space-y-1">
                   {inGroup.map((w) => (
                     <WalletItem key={w.id} wallet={w} balance={balances[w.id] ?? 0} groups={groups} />
                   ))}
                 </ul>
               )}
-            </CardContent>
-          </Card>
-        );
-      })}
+            </section>
+          );
+        })}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Tambah dompet</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {groups.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Tambahkan grup dulu.</p>
-          ) : (
-            <AddWalletForm groups={groups} />
-          )}
-        </CardContent>
-      </Card>
+        <section aria-labelledby="tambah-dompet">
+          <SectionHeading id="tambah-dompet" title="Tambah dompet" />
+          <div className="surface p-4">
+            {groups.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Tambahkan grup dulu.</p>
+            ) : (
+              <AddWalletForm groups={groups} />
+            )}
+          </div>
+        </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Tambah grup</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AddGroupForm />
-        </CardContent>
-      </Card>
+        <section aria-labelledby="tambah-grup">
+          <SectionHeading id="tambah-grup" title="Tambah grup" />
+          <div className="surface p-4">
+            <AddGroupForm />
+          </div>
+        </section>
 
-      {archived.length > 0 && (
-        <details className="rounded-xl border p-4">
-          <summary className="cursor-pointer font-medium">Diarsipkan ({archived.length})</summary>
-          <ul className="mt-2 divide-y">
-            {archived.map((w) => (
-              <WalletItem key={w.id} wallet={w} balance={balances[w.id] ?? 0} groups={groups} />
-            ))}
-          </ul>
-        </details>
-      )}
+        {archived.length > 0 && (
+          <details className="surface p-3">
+            <summary className="flex h-10 cursor-pointer items-center px-2 font-semibold">
+              Diarsipkan ({archived.length})
+            </summary>
+            <ul className="mt-1 space-y-1">
+              {archived.map((w) => (
+                <WalletItem key={w.id} wallet={w} balance={balances[w.id] ?? 0} groups={groups} />
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
     </section>
   );
 }

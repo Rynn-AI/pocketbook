@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { MonthSwitcher } from '@/components/month-switcher';
+import { PageHeader, SectionHeading } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Amount } from '@/components/money/amount';
+import { CategoryIcon } from '@/components/money/category-icon';
 import { isMonthKey, monthKey, shiftMonth } from '@/lib/dates';
 import { todayJakartaNow } from '@/lib/today';
 import { formatRupiah } from '@/lib/money/format';
@@ -11,11 +14,6 @@ import { monthlySummary } from '@/lib/money/summary';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'Ringkasan · Pocketbook' };
-
-const monthLabel = (month: string) =>
-  new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${month}-01T00:00:00Z`),
-  );
 
 // Suspense langsung di halaman: navigasi pindah seketika, data menyusul.
 export default function RingkasanPage({ searchParams }: PageProps<'/uang/ringkasan'>) {
@@ -39,88 +37,86 @@ async function RingkasanContent({ searchParams }: Pick<PageProps<'/uang/ringkasa
   const empty = income === 0 && expense === 0;
 
   return (
-    <section className="space-y-5">
-      <div className="space-y-1">
-        <Link href="/uang" className="text-sm text-muted-foreground hover:underline">
-          ‹ Uang
-        </Link>
-        <h1 className="text-2xl font-semibold">Ringkasan bulanan</h1>
-      </div>
+    <section>
+      <PageHeader title="Ringkasan bulanan" back={{ href: '/uang', label: 'Uang' }} />
 
-      <div className="flex items-center justify-between">
-        <Link
-          href={`/uang/ringkasan?bulan=${shiftMonth(month, -1)}`}
-          className="rounded-lg px-3 py-1.5 hover:bg-muted"
-          aria-label="Bulan sebelumnya"
-        >
-          ‹
-        </Link>
-        <p className="font-medium capitalize">{monthLabel(month)}</p>
-        <Link
-          href={`/uang/ringkasan?bulan=${shiftMonth(month, 1)}`}
-          className="rounded-lg px-3 py-1.5 hover:bg-muted"
-          aria-label="Bulan berikutnya"
-        >
-          ›
-        </Link>
-      </div>
+      <div className="space-y-7">
+        <MonthSwitcher
+          month={month}
+          prevHref={`/uang/ringkasan?bulan=${shiftMonth(month, -1)}`}
+          nextHref={`/uang/ringkasan?bulan=${shiftMonth(month, 1)}`}
+        />
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
-        {[
-          { label: 'Pemasukan', value: income, cls: 'text-emerald-600 dark:text-emerald-400' },
-          { label: 'Pengeluaran', value: expense, cls: 'text-red-600 dark:text-red-400' },
-          { label: 'Selisih', value: diff, cls: diff < 0 ? 'text-destructive' : '' },
-        ].map((s) => (
-          <Card key={s.label} size="sm">
-            <CardHeader>
-              <CardTitle className="text-xs font-medium text-muted-foreground">{s.label}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className={cn('text-sm font-semibold tabular-nums sm:text-lg', s.cls)}>{formatRupiah(s.value)}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+        <div>
+          <p className="text-sm font-medium text-muted-foreground">Selisih bulan ini</p>
+          <Amount
+            value={diff}
+            className={cn('mt-1 text-[2.4rem] leading-none font-extrabold tracking-[-0.03em]', diff < 0 && 'text-expense')}
+          />
+          <dl className="mt-5 grid grid-cols-2 gap-3">
+            <div className="surface p-4">
+              <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span aria-hidden="true" className="size-2 rounded-full bg-income" />
+                Pemasukan
+              </dt>
+              <dd className="mt-1 text-lg font-bold text-income tabular-nums">{formatRupiah(income)}</dd>
+            </div>
+            <div className="surface p-4">
+              <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span aria-hidden="true" className="size-2 rounded-full bg-expense" />
+                Pengeluaran
+              </dt>
+              <dd className="mt-1 text-lg font-bold text-expense tabular-nums">{formatRupiah(expense)}</dd>
+            </div>
+          </dl>
+        </div>
 
-      {empty ? (
-        <p className="text-muted-foreground">Belum ada transaksi di bulan ini.</p>
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>Pengeluaran per kategori</CardTitle>
-          </CardHeader>
-          <CardContent>
+        {empty ? (
+          <div className="surface p-5 text-sm text-muted-foreground">Belum ada transaksi di bulan ini.</div>
+        ) : (
+          <section aria-labelledby="per-kategori">
+            <SectionHeading id="per-kategori" title="Pengeluaran per kategori" />
             {byCategory.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Belum ada pengeluaran.</p>
+              <div className="surface p-5 text-sm text-muted-foreground">Belum ada pengeluaran.</div>
             ) : (
-              <ul className="space-y-3">
+              <ul className="surface p-1.5">
                 {byCategory.map((c) => {
                   const pct = expense > 0 ? Math.round((c.total / expense) * 100) : 0;
                   const width = largest > 0 ? (c.total / largest) * 100 : 0;
+                  const name = names[c.categoryId] ?? 'Tanpa kategori';
                   return (
                     <li key={c.categoryId}>
                       <Link
                         href={`/uang/riwayat?bulan=${month}&kategori=${c.categoryId}`}
-                        className="block space-y-1 rounded-lg p-1 hover:bg-muted"
+                        className="flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors hover:bg-white/[0.04] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                       >
-                        <div className="flex items-baseline justify-between gap-2 text-sm">
-                          <span>{names[c.categoryId] ?? 'Tanpa kategori'}</span>
-                          <span className="tabular-nums">
-                            {formatRupiah(c.total)} <span className="text-muted-foreground">· {pct}%</span>
+                        <CategoryIcon name={name} kind="expense" />
+                        <span className="min-w-0 flex-1 space-y-2">
+                          <span className="flex items-baseline justify-between gap-2">
+                            <span className="truncate font-medium">{name}</span>
+                            <span className="shrink-0 font-semibold tabular-nums">{formatRupiah(c.total)}</span>
                           </span>
-                        </div>
-                        <div className="h-2 rounded-full bg-muted">
-                          <div className="h-2 rounded-full bg-primary" style={{ width: `${width}%` }} />
-                        </div>
+                          <span className="flex items-center gap-3">
+                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/6">
+                              <span
+                                className="block h-full rounded-full bg-primary"
+                                style={{ width: `${width}%` }}
+                              />
+                            </span>
+                            <span className="w-9 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+                              {pct}%
+                            </span>
+                          </span>
+                        </span>
                       </Link>
                     </li>
                   );
                 })}
               </ul>
             )}
-          </CardContent>
-        </Card>
-      )}
+          </section>
+        )}
+      </div>
     </section>
   );
 }

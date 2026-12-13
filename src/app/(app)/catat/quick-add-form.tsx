@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FormError } from '@/components/form-error';
+import { CategoryGlyph } from '@/components/money/category-icon';
 import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,6 +20,18 @@ const KIND_TABS: { kind: TxKind; label: string }[] = [
   { kind: 'income', label: 'Pemasukan' },
   { kind: 'transfer', label: 'Transfer' },
 ];
+
+/** Warna jenis transaksi: keluar merah muda, masuk hijau, pindah biru. */
+const KIND_ACTIVE: Record<TxKind, string> = {
+  expense: 'bg-expense/15 text-expense',
+  income: 'bg-income/15 text-income',
+  transfer: 'bg-transfer/15 text-transfer',
+};
+const KIND_UNDERLINE: Record<TxKind, string> = {
+  expense: 'focus-within:border-expense',
+  income: 'focus-within:border-income',
+  transfer: 'focus-within:border-transfer',
+};
 
 export interface QuickAddFormProps {
   /** Hanya dompet yang tidak diarsipkan. */
@@ -169,8 +182,8 @@ export function QuickAddForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Jenis transaksi">
+    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+      <div className="grid grid-cols-3 gap-1 rounded-2xl border bg-card/60 p-1" role="group" aria-label="Jenis transaksi">
         {KIND_TABS.map((t) => (
           <button
             key={t.kind}
@@ -178,8 +191,8 @@ export function QuickAddForm({
             aria-pressed={kind === t.kind}
             onClick={() => switchKind(t.kind)}
             className={cn(
-              'rounded-lg py-2 text-sm font-medium transition-colors',
-              kind === t.kind ? 'bg-background shadow-sm' : 'text-muted-foreground',
+              'h-11 rounded-xl text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+              kind === t.kind ? KIND_ACTIVE[t.kind] : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {t.label}
@@ -191,8 +204,13 @@ export function QuickAddForm({
         <Label htmlFor="qa-amount" className="text-muted-foreground">
           Nominal
         </Label>
-        <div className="flex items-baseline gap-2 border-b-2 border-primary/40 focus-within:border-primary">
-          <span className="text-2xl font-semibold text-muted-foreground">Rp</span>
+        <div
+          className={cn(
+            'flex items-baseline gap-2 border-b-2 border-white/10 pb-1 transition-colors',
+            KIND_UNDERLINE[kind],
+          )}
+        >
+          <span className="text-2xl font-bold text-muted-foreground">Rp</span>
           <input
             id="qa-amount"
             ref={amountRef}
@@ -204,31 +222,35 @@ export function QuickAddForm({
               setAmount(e.target.value);
               setSaved(false);
             }}
-            className="w-full bg-transparent py-2 text-4xl font-semibold tabular-nums outline-none placeholder:text-muted-foreground/40"
+            className="w-full min-w-0 bg-transparent py-1 text-[2.75rem] leading-tight font-extrabold tracking-[-0.03em] tabular-nums outline-none placeholder:text-white/15"
           />
         </div>
       </div>
 
       {kind !== 'transfer' && (
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">Kategori</legend>
+        <fieldset className="space-y-2.5">
+          <legend className="mb-2.5 text-sm font-medium">Kategori</legend>
           <div className="flex flex-wrap gap-2">
-            {kindCategories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={categoryId === c.id}
-                onClick={() => setCategoryId(c.id)}
-                className={cn(
-                  'rounded-full border px-3 py-1.5 text-sm transition-colors',
-                  categoryId === c.id
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-background hover:bg-muted',
-                )}
-              >
-                {c.name}
-              </button>
-            ))}
+            {kindCategories.map((c) => {
+              const picked = categoryId === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={picked}
+                  onClick={() => setCategoryId(c.id)}
+                  className={cn(
+                    'inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                    picked
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-white/[0.03] hover:bg-white/[0.07]',
+                  )}
+                >
+                  <CategoryGlyph name={c.name} kind={kind} className={cn('size-4', !picked && 'text-muted-foreground')} />
+                  {c.name}
+                </button>
+              );
+            })}
           </div>
         </fieldset>
       )}
@@ -266,9 +288,7 @@ export function QuickAddForm({
               inputMode="numeric"
               placeholder="0"
               value={fee}
-              onChange={(e) => setFee(e.target.value)}
-              className="h-10"
-            />
+              onChange={(e) => setFee(e.target.value)}            />
           </div>
         )}
 
@@ -278,9 +298,7 @@ export function QuickAddForm({
             id="qa-date"
             type="date"
             value={occurredOn}
-            onChange={(e) => setPickedDate(e.target.value || null)}
-            className="h-10"
-          />
+            onChange={(e) => setPickedDate(e.target.value || null)}          />
         </div>
 
         <div className="space-y-1.5 sm:col-span-2">
@@ -289,20 +307,21 @@ export function QuickAddForm({
             id="qa-note"
             value={note}
             maxLength={200}
-            onChange={(e) => setNote(e.target.value)}
-            className="h-10"
-          />
+            onChange={(e) => setNote(e.target.value)}          />
         </div>
       </div>
 
       <FormError message={error} />
       {saved && (
-        <p role="status" className="text-sm font-medium text-primary">
+        <p
+          role="status"
+          className="inline-flex h-9 items-center rounded-full bg-income/12 px-3.5 text-sm font-semibold text-income animate-in fade-in zoom-in-95 motion-reduce:animate-none"
+        >
           Tersimpan ✓
         </p>
       )}
 
-      <Button type="submit" className="h-12 w-full text-base" disabled={pending}>
+      <Button type="submit" size="lg" className="h-14 w-full text-base font-bold" disabled={pending}>
         {pending ? 'Menyimpan…' : submitLabel}
       </Button>
     </form>

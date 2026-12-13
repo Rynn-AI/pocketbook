@@ -1,8 +1,9 @@
+import { LogOut } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { PageHeader, SectionHeading } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { createClient } from '@/lib/supabase/server';
 import { signOut } from '@/app/login/actions';
 
@@ -20,26 +21,32 @@ export default function PengaturanPage() {
 async function PengaturanContent() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
+  const email = data.user?.email ?? '-';
 
   return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">Pengaturan</h1>
-      <Card>
-        <CardHeader>
-          <CardTitle>Akun</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm">
-            <span className="text-muted-foreground">Email: </span>
-            {data.user?.email ?? '-'}
-          </p>
+    <section>
+      <PageHeader title="Pengaturan" />
+      <section aria-labelledby="akun">
+        <SectionHeading id="akun" title="Akun" />
+        <div className="surface flex flex-wrap items-center gap-4 p-4">
+          <span
+            aria-hidden="true"
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/15 text-lg font-bold text-primary uppercase"
+          >
+            {email.charAt(0)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-muted-foreground">Masuk sebagai</p>
+            <p className="truncate font-semibold">{email}</p>
+          </div>
           <form action={signOut}>
             <Button type="submit" variant="outline">
+              <LogOut aria-hidden="true" />
               Keluar
             </Button>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </section>
   );
 }

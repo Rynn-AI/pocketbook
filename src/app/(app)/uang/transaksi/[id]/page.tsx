@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageHeader } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { notFound } from 'next/navigation';
 import { todayJakartaNow } from '@/lib/today';
@@ -55,13 +55,8 @@ async function EditTransaksiContent({ params }: Pick<PageProps<'/uang/transaksi/
   const initial = toInput(main, fee);
 
   return (
-    <section className="mx-auto max-w-lg space-y-4">
-      <div className="space-y-1">
-        <Link href="/uang/riwayat" className="text-sm text-muted-foreground hover:underline">
-          ‹ Riwayat
-        </Link>
-        <h1 className="text-2xl font-semibold">Edit transaksi</h1>
-      </div>
+    <section className="mx-auto max-w-lg">
+      <PageHeader title="Edit transaksi" back={{ href: '/uang/riwayat', label: 'Riwayat' }} />
       <EditTransaction
         // Halaman bisa disimpan (Activity): key dari data memaksa form dipasang ulang kalau
         // transaksinya berubah (misalnya diedit dari perangkat lain), bukan memakai state lama.

@@ -11,21 +11,22 @@ function BottomNavView({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 md:hidden"
     >
-      <ul className="mx-auto grid h-16 max-w-md grid-cols-4 items-center">
+      <ul className="mx-auto grid h-16 max-w-md grid-cols-4 items-center rounded-[1.75rem] border border-white/10 bg-card/80 shadow-[0_16px_40px_-14px_rgb(0_0_0/0.8)] backdrop-blur-xl">
         {NAV_ITEMS.map((item) => {
           const active = pathname !== null && isActive(pathname, item.href);
           if (item.primary) {
             return (
               <li key={item.href} className="flex justify-center">
+                {/* Tombol "koin": aksi utama, mencatat transaksi. */}
                 <Link
                   href={item.href}
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
-                  className="-mt-6 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-background transition-transform active:scale-95"
+                  className="-mt-8 grid size-15 place-items-center rounded-full bg-primary text-primary-foreground shadow-[inset_0_0_0_3px_rgb(0_0_0/0.12),inset_0_-6px_10px_rgb(0_0_0/0.15),0_10px_24px_-8px_rgb(245_181_68/0.55)] ring-[6px] ring-background transition-transform outline-none active:scale-95 focus-visible:ring-ring/60"
                 >
-                  <NavIcon href={item.href} className="size-7" />
+                  <NavIcon href={item.href} className="size-7" strokeWidth={2.6} />
                 </Link>
               </li>
             );
@@ -36,12 +37,13 @@ function BottomNavView({ pathname }: { pathname: string | null }) {
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex flex-col items-center gap-0.5 py-1 text-xs',
+                  'relative mx-auto flex h-14 w-full flex-col items-center justify-center gap-1 rounded-2xl text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                   active ? 'font-semibold text-foreground' : 'text-muted-foreground',
                 )}
               >
-                <NavIcon href={item.href} className="size-5" />
+                <NavIcon href={item.href} className="size-[1.35rem]" strokeWidth={active ? 2.4 : 2} />
                 {item.label}
+                {active && <span aria-hidden="true" className="absolute top-0.5 h-1 w-5 rounded-full bg-primary" />}
               </Link>
             </li>
           );
@@ -55,7 +57,7 @@ function ActiveBottomNav() {
   return <BottomNavView pathname={usePathname()} />;
 }
 
-/** Bilah navigasi bawah untuk layar < 768px. */
+/** Bilah navigasi bawah (melayang) untuk layar < 768px. */
 export function BottomNav() {
   // usePathname() hanya ada saat runtime: tampilkan menu tanpa sorotan dulu, lalu sorotan menyusul.
   return (

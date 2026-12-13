@@ -1,5 +1,6 @@
 'use client';
 
+import { Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { QuickAddForm, type QuickAddFormProps } from '@/app/(app)/catat/quick-add-form';
 import { FormError } from '@/components/form-error';
@@ -28,7 +29,7 @@ export function EditTransaction({
   const del = useAction();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <QuickAddForm
         {...formProps}
         initial={initial}
@@ -41,8 +42,9 @@ export function EditTransaction({
       />
 
       <AlertDialog>
-        <AlertDialogTrigger render={<Button type="button" variant="destructive" className="h-11 w-full" />}>
-          Hapus
+        <AlertDialogTrigger render={<Button type="button" variant="destructive" className="h-12 w-full rounded-2xl" />}>
+          <Trash2 aria-hidden="true" />
+          Hapus transaksi
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>

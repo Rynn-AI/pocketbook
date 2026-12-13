@@ -1,9 +1,11 @@
+import { SlidersHorizontal } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
+import { MonthSwitcher } from '@/components/month-switcher';
+import { NativeSelect } from '@/components/native-select';
+import { PageHeader } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { lookupsFrom, TxItem } from '@/components/money/tx-item';
-import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,11 +20,6 @@ import { monthlySummary } from '@/lib/money/summary';
 export const metadata: Metadata = { title: 'Riwayat · Pocketbook' };
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-
-const monthLabel = (month: string) =>
-  new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${month}-01T00:00:00Z`),
-  );
 
 // Suspense langsung di halaman: navigasi pindah seketika, data menyusul.
 export default function RiwayatPage({ searchParams }: PageProps<'/uang/riwayat'>) {
@@ -48,6 +45,10 @@ async function RiwayatContent({ searchParams }: Pick<PageProps<'/uang/riwayat'>,
   const lookups = lookupsFrom(wallets, categories);
   const groups = arrangeHistory(txs);
   const { income, expense } = monthlySummary(txs, month);
+  const activeFilters = [
+    walletId ? lookups.walletNames[walletId] : null,
+    categoryId ? lookups.categoryNames[categoryId] : null,
+  ].filter(Boolean);
 
   const link = (m: string) => {
     const q = new URLSearchParams({ bulan: m });
@@ -57,78 +58,92 @@ async function RiwayatContent({ searchParams }: Pick<PageProps<'/uang/riwayat'>,
   };
 
   return (
-    <section className="space-y-5">
-      <div className="space-y-1">
-        <Link href="/uang" className="text-sm text-muted-foreground hover:underline">
-          ‹ Uang
-        </Link>
-        <h1 className="text-2xl font-semibold">Riwayat</h1>
-      </div>
+    <section>
+      <PageHeader title="Riwayat" back={{ href: '/uang', label: 'Uang' }} />
 
-      <div className="flex items-center justify-between">
-        <Link href={link(shiftMonth(month, -1))} className="rounded-lg px-3 py-1.5 hover:bg-muted" aria-label="Bulan sebelumnya">
-          ‹
-        </Link>
-        <p className="font-medium capitalize">{monthLabel(month)}</p>
-        <Link href={link(shiftMonth(month, 1))} className="rounded-lg px-3 py-1.5 hover:bg-muted" aria-label="Bulan berikutnya">
-          ›
-        </Link>
-      </div>
+      <div className="space-y-5">
+        <MonthSwitcher month={month} prevHref={link(shiftMonth(month, -1))} nextHref={link(shiftMonth(month, 1))} />
 
-      <form method="get" className="grid gap-3 rounded-xl border p-3 sm:grid-cols-4 sm:items-end">
-        <div className="space-y-1.5">
-          <Label htmlFor="f-bulan">Bulan</Label>
-          <Input id="f-bulan" name="bulan" type="month" defaultValue={month} className="h-10" />
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="inline-flex h-9 items-center gap-2 rounded-full border bg-card/60 px-3 text-muted-foreground">
+            <span aria-hidden="true" className="size-2 rounded-full bg-income" />
+            Masuk <span className="font-semibold text-income tabular-nums">{formatRupiah(income)}</span>
+          </span>
+          <span className="inline-flex h-9 items-center gap-2 rounded-full border bg-card/60 px-3 text-muted-foreground">
+            <span aria-hidden="true" className="size-2 rounded-full bg-expense" />
+            Keluar <span className="font-semibold text-expense tabular-nums">{formatRupiah(expense)}</span>
+          </span>
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="f-dompet">Dompet</Label>
-          <NativeSelect id="f-dompet" name="dompet" defaultValue={walletId ?? ''}>
-            <option value="">Semua dompet</option>
-            {wallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name}
-                {w.archived ? ' (arsip)' : ''}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="f-kategori">Kategori</Label>
-          <NativeSelect id="f-kategori" name="kategori" defaultValue={categoryId ?? ''}>
-            <option value="">Semua kategori</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.kind === 'expense' ? 'keluar' : 'masuk'})
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <Button type="submit" className="h-10">
-          Terapkan
-        </Button>
-      </form>
 
-      <p className="text-sm text-muted-foreground">
-        Masuk <span className="font-medium text-emerald-600 dark:text-emerald-400">{formatRupiah(income)}</span> · Keluar{' '}
-        <span className="font-medium text-red-600 dark:text-red-400">{formatRupiah(expense)}</span>
-      </p>
-
-      {groups.length === 0 ? (
-        <p className="text-muted-foreground">Belum ada transaksi.</p>
-      ) : (
-        <div className="space-y-4">
-          {groups.map((g) => (
-            <div key={g.date}>
-              <h2 className="mb-1 text-sm font-medium text-muted-foreground">{formatDateHeading(g.date)}</h2>
-              <ul className="rounded-xl border">
-                {g.items.map((item) => (
-                  <TxItem key={item.tx.id} tx={item.tx} isFee={item.isFee} lookups={lookups} />
-                ))}
-              </ul>
+        <details className="group surface" open={activeFilters.length > 0}>
+          <summary className="flex h-12 cursor-pointer list-none items-center gap-2 rounded-3xl px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal className="size-4 text-muted-foreground" aria-hidden="true" />
+            Filter
+            {activeFilters.length > 0 && (
+              <span className="truncate font-normal text-muted-foreground">{activeFilters.join(', ')}</span>
+            )}
+          </summary>
+          <form method="get" className="grid gap-3 px-4 pb-4 sm:grid-cols-4 sm:items-end">
+            <div className="space-y-1.5">
+              <Label htmlFor="f-bulan">Bulan</Label>
+              <Input id="f-bulan" name="bulan" type="month" defaultValue={month} />
             </div>
-          ))}
-        </div>
-      )}
+            <div className="space-y-1.5">
+              <Label htmlFor="f-dompet">Dompet</Label>
+              <NativeSelect id="f-dompet" name="dompet" defaultValue={walletId ?? ''}>
+                <option value="">Semua dompet</option>
+                {wallets.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.name}
+                    {w.archived ? ' (arsip)' : ''}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="f-kategori">Kategori</Label>
+              <NativeSelect id="f-kategori" name="kategori" defaultValue={categoryId ?? ''}>
+                <option value="">Semua kategori</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.kind === 'expense' ? 'keluar' : 'masuk'})
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <Button type="submit">Terapkan</Button>
+          </form>
+        </details>
+
+        {groups.length === 0 ? (
+          <div className="surface p-5 text-sm text-muted-foreground">
+            {activeFilters.length > 0 ? 'Tidak ada transaksi yang cocok dengan filter ini.' : 'Belum ada transaksi di bulan ini.'}
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {groups.map((g) => {
+              const dayExpense = g.items.reduce((sum, i) => (i.tx.kind === 'expense' ? sum + i.tx.amount : sum), 0);
+              return (
+                <section key={g.date} aria-label={formatDateHeading(g.date)}>
+                  <div className="mb-1.5 flex items-baseline justify-between px-1">
+                    <h2 className="text-sm font-semibold text-muted-foreground">{formatDateHeading(g.date)}</h2>
+                    {dayExpense > 0 && (
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        keluar {formatRupiah(dayExpense)}
+                      </span>
+                    )}
+                  </div>
+                  <ul className="surface p-1.5">
+                    {g.items.map((item) => (
+                      <TxItem key={item.tx.id} tx={item.tx} isFee={item.isFee} lookups={lookups} />
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

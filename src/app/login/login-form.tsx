@@ -27,7 +27,7 @@ export function LoginForm() {
           {state.error}
         </p>
       )}
-      <Button type="submit" className="h-10 w-full" disabled={pending}>
+      <Button type="submit" size="lg" className="w-full font-bold" disabled={pending}>
         {pending ? 'Masuk…' : 'Masuk'}
       </Button>
     </form>

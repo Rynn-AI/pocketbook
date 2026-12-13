@@ -2,15 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageSkeleton } from '@/components/page-skeleton';
+import { SectionHeading } from '@/components/page-header';
+import { Amount } from '@/components/money/amount';
+import { BanknoteCard } from '@/components/money/banknote-card';
 import { lookupsFrom, TxItem } from '@/components/money/tx-item';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { monthKey } from '@/lib/dates';
 import { todayJakartaNow } from '@/lib/today';
 import { computeTotals, computeWalletBalances } from '@/lib/money/balances';
 import { formatRupiah } from '@/lib/money/format';
 import { getAllTransactions, getCategories, getWalletData } from '@/lib/money/queries';
 import { monthlySummary } from '@/lib/money/summary';
-import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'Uang · Pocketbook' };
 
@@ -23,6 +24,9 @@ export default function UangPage() {
   );
 }
 
+const pill =
+  'inline-flex h-10 items-center gap-2 rounded-full border bg-card/60 px-3.5 text-sm text-muted-foreground transition-colors hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none';
+
 async function UangContent() {
   const [{ groups, wallets }, txs, categories] = await Promise.all([
     getWalletData(),
@@ -31,100 +35,105 @@ async function UangContent() {
   ]);
   const totals = computeTotals(groups, wallets, computeWalletBalances(wallets, txs));
   const thisMonth = monthKey(await todayJakartaNow());
-  const { expense } = monthlySummary(txs, thisMonth);
+  const { income, expense } = monthlySummary(txs, thisMonth);
   const recent = txs.filter((t) => t.parent_transfer_id === null).slice(0, 5);
   const lookups = lookupsFrom(wallets, categories);
+  const shownGroups = totals.groups.filter((g) => g.wallets.length > 0);
+  const colorOf = new Map(wallets.map((w) => [w.id, w.color]));
+  const cards = shownGroups.flatMap((g) =>
+    g.wallets.map((w) => ({ ...w, color: colorOf.get(w.id) ?? null, groupName: g.name })),
+  );
 
   return (
-    <section className="space-y-5">
-      <h1 className="text-2xl font-semibold">Uang</h1>
+    <section className="space-y-9">
+      <h1 className="sr-only">Uang</h1>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card className="bg-primary text-primary-foreground">
-          <CardHeader>
-            <CardTitle className="text-sm font-medium opacity-90">Total saldo</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-semibold tabular-nums">{formatRupiah(totals.total)}</p>
-          </CardContent>
-        </Card>
-        <Link href="/uang/ringkasan" className="block rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50">
-          <Card className="h-full transition-colors hover:bg-muted/50">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-muted-foreground">Pengeluaran bulan ini</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-semibold tabular-nums">{formatRupiah(expense)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Lihat ringkasan ›</p>
-            </CardContent>
-          </Card>
-        </Link>
+      <div className="deal-in">
+        <p className="text-sm font-medium text-muted-foreground">Total saldo</p>
+        <Amount
+          value={totals.total}
+          className="mt-1 text-[2.9rem] leading-none font-extrabold tracking-[-0.035em] md:text-[3.5rem]"
+        />
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link href="/uang/ringkasan" className={pill}>
+            <span aria-hidden="true" className="size-2 rounded-full bg-expense" />
+            Keluar bulan ini
+            <span className="font-semibold text-foreground tabular-nums">{formatRupiah(expense)}</span>
+          </Link>
+          <Link href="/uang/ringkasan" className={pill}>
+            <span aria-hidden="true" className="size-2 rounded-full bg-income" />
+            Masuk bulan ini
+            <span className="font-semibold text-foreground tabular-nums">{formatRupiah(income)}</span>
+          </Link>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Dompet</CardTitle>
-          <Link href="/uang/dompet" className="text-sm text-primary hover:underline">
-            Kelola dompet
+      <section aria-labelledby="dompet-heading">
+        <SectionHeading id="dompet-heading" title="Dompet" link={{ href: '/uang/dompet', label: 'Kelola' }} />
+        {cards.length === 0 ? (
+          <Link
+            href="/uang/dompet"
+            className="surface flex flex-col items-start gap-1 border-dashed p-5 transition-colors hover:bg-card"
+          >
+            <span className="font-semibold">Belum ada dompet</span>
+            <span className="text-sm text-muted-foreground">Tambahkan dompet pertamamu, misalnya uang tunai atau rekening bank.</span>
+            <span className="mt-2 text-sm font-semibold text-primary">Tambah dompet</span>
           </Link>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {wallets.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Belum ada dompet.{' '}
-              <Link href="/uang/dompet" className="text-primary hover:underline">
-                Tambah dompet
-              </Link>
-            </p>
-          )}
-          {totals.groups
-            .filter((g) => g.wallets.length > 0)
-            .map((g) => (
-              <div key={g.id} className="space-y-1">
-                <div className="flex items-baseline justify-between text-sm font-medium">
-                  <span>{g.name}</span>
-                  <span className="tabular-nums text-muted-foreground">{formatRupiah(g.total)}</span>
-                </div>
-                <ul className="space-y-0.5">
-                  {g.wallets.map((w) => (
-                    <li key={w.id} className="flex items-baseline justify-between pl-3 text-sm">
-                      <span className={cn(w.archived && 'text-muted-foreground')}>
-                        {w.name}
-                        {w.archived && <span className="ml-2 text-xs">(diarsipkan)</span>}
-                      </span>
-                      <span className={cn('tabular-nums', w.balance < 0 && 'text-destructive')}>
-                        {formatRupiah(w.balance)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Transaksi terakhir</CardTitle>
-          <Link href="/uang/riwayat" className="text-sm text-primary hover:underline">
-            Lihat riwayat
-          </Link>
-        </CardHeader>
-        <CardContent>
-          {recent.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada transaksi.</p>
-          ) : (
-            <ul>
-              {recent.map((t) => (
-                <TxItem key={t.id} tx={t} lookups={lookups} />
+        ) : (
+          <>
+            <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pt-1 pb-3 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-3">
+              {cards.map((w, i) => (
+                <li
+                  key={w.id}
+                  className="deal-in w-[76%] shrink-0 snap-start sm:w-64 md:w-auto"
+                  style={{ '--i': i + 1 } as React.CSSProperties}
+                >
+                  <BanknoteCard
+                    href={`/uang/riwayat?dompet=${w.id}`}
+                    name={w.name}
+                    groupName={w.groupName}
+                    balance={w.balance}
+                    color={w.color}
+                    archived={w.archived}
+                  />
+                </li>
               ))}
             </ul>
-          )}
-        </CardContent>
-      </Card>
+            {shownGroups.length > 1 && (
+              <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                {shownGroups.map((g) => (
+                  <div key={g.id} className="flex items-baseline gap-1.5">
+                    <dt className="text-muted-foreground">{g.name}</dt>
+                    <dd className="font-semibold tabular-nums">{formatRupiah(g.total)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </>
+        )}
+      </section>
 
-      <p className="text-center text-sm">
-        <Link href="/uang/kategori" className="text-muted-foreground hover:underline">
+      <section aria-labelledby="recent-heading">
+        <SectionHeading id="recent-heading" title="Transaksi terakhir" link={{ href: '/uang/riwayat', label: 'Lihat semua' }} />
+        {recent.length === 0 ? (
+          <div className="surface p-5 text-sm text-muted-foreground">
+            Belum ada transaksi. Tekan tombol <span className="font-semibold text-foreground">+</span> untuk mencatat yang
+            pertama.
+          </div>
+        ) : (
+          <ul className="surface p-1.5">
+            {recent.map((t) => (
+              <TxItem key={t.id} tx={t} lookups={lookups} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <p className="text-center">
+        <Link
+          href="/uang/kategori"
+          className="inline-flex h-11 items-center rounded-full px-4 text-sm font-medium text-muted-foreground hover:text-foreground"
+        >
           Kelola kategori
         </Link>
       </p>
