@@ -203,3 +203,18 @@ export async function getStorageUsage(): Promise<number> {
   const [photos, documents] = await Promise.all([sizes('session_photos'), sizes('course_documents')]);
   return [...photos, ...documents].reduce((sum, r) => sum + r.size_bytes, 0);
 }
+
+/** Jadwal mingguan beberapa mata kuliah sekaligus (untuk ringkasan di daftar mata kuliah). */
+export async function getSchedulesForCourses(courseIds: string[]): Promise<ScheduleRow[]> {
+  const ids = courseIds.filter(isUuid);
+  if (ids.length === 0) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('course_schedules')
+    .select(SCHEDULE_COLUMNS)
+    .in('course_id', ids)
+    .order('weekday')
+    .order('start_time');
+  if (error) fail('jadwal', error);
+  return data;
+}
