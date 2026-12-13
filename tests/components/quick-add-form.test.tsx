@@ -1,0 +1,127 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QuickAddForm } from '@/app/(app)/catat/quick-add-form';
+import type { ActionResult } from '@/lib/money/actions';
+import type { CategoryRow, WalletRow } from '@/lib/money/types';
+
+const wallets: WalletRow[] = [
+  { id: 'w-cash', group_id: 'g1', name: 'Cash', initial_balance: 0, color: null, icon: null, archived: false },
+  { id: 'w-bca', group_id: 'g2', name: 'BCA', initial_balance: 0, color: null, icon: null, archived: false },
+];
+const categories: CategoryRow[] = [
+  { id: 'c-transport', kind: 'expense', name: 'Transport', sort_order: 1, system_key: null },
+  { id: 'c-makan', kind: 'expense', name: 'Makan & Minum', sort_order: 0, system_key: null },
+  { id: 'c-saku', kind: 'income', name: 'Uang saku', sort_order: 0, system_key: null },
+];
+const defaults = {
+  expense: { walletId: 'w-cash', categoryId: 'c-makan' },
+  income: { walletId: 'w-bca', categoryId: 'c-saku' },
+};
+const TODAY = '2026-12-13';
+
+function setup(onSubmit = vi.fn(async (): Promise<ActionResult> => ({ ok: true }))) {
+  const user = userEvent.setup();
+  render(
+    <QuickAddForm wallets={wallets} categories={categories} defaults={defaults} onSubmit={onSubmit} today={TODAY} />,
+  );
+  return { user, onSubmit };
+}
+
+const amountInput = () => screen.getByLabelText('Nominal');
+
+describe('QuickAddForm', () => {
+  it('default Pengeluaran, nominal numerik dan langsung fokus', () => {
+    setup();
+    expect(screen.getByRole('button', { name: 'Pengeluaran' })).toHaveAttribute('aria-pressed', 'true');
+    expect(amountInput()).toHaveAttribute('inputMode', 'numeric');
+    expect(document.activeElement).toBe(amountInput());
+  });
+
+  it('kategori dan dompet dari defaults.expense sudah terpilih', () => {
+    setup();
+    expect(screen.getByRole('button', { name: 'Makan & Minum' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Transport' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByLabelText('Dompet')).toHaveValue('w-cash');
+  });
+
+  it('kategori urut sort_order', () => {
+    setup();
+    const chips = screen.getAllByRole('button', { name: /Makan & Minum|Transport/ }).map((b) => b.textContent);
+    expect(chips).toEqual(['Makan & Minum', 'Transport']);
+  });
+
+  it('ketik 15.000 lalu Simpan → onSubmit sekali dengan data benar', async () => {
+    const { user, onSubmit } = setup();
+    await user.type(amountInput(), '15.000');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: 'expense', amount: 15000, walletId: 'w-cash', categoryId: 'c-makan', occurredOn: TODAY,
+    });
+  });
+
+  it('selama menyimpan tombol nonaktif dan klik kedua diabaikan', async () => {
+    let resolve!: (r: ActionResult) => void;
+    const onSubmit = vi.fn(() => new Promise<ActionResult>((r) => { resolve = r; }));
+    const { user } = setup(onSubmit);
+    await user.type(amountInput(), '15000');
+    const save = screen.getByRole('button', { name: 'Simpan' });
+    await user.click(save);
+    await waitFor(() => expect(save).toBeDisabled());
+    await user.click(save);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    resolve({ ok: true });
+    await waitFor(() => expect(save).not.toBeDisabled());
+  });
+
+  it('nominal tidak valid → pesan dan onSubmit tidak dipanggil', async () => {
+    const { user, onSubmit } = setup();
+    await user.type(amountInput(), 'abc');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(screen.getByText('Nominal tidak valid')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('Transfer → muncul Ke dompet dan Biaya admin, kategori hilang', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Transfer' }));
+    expect(screen.getByLabelText('Ke dompet')).toBeInTheDocument();
+    expect(screen.getByLabelText('Biaya admin (opsional)')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Makan & Minum' })).not.toBeInTheDocument();
+  });
+
+  it('transfer dengan biaya admin dikirim lengkap', async () => {
+    const { user, onSubmit } = setup();
+    await user.click(screen.getByRole('button', { name: 'Transfer' }));
+    await user.type(amountInput(), '200.000');
+    await user.selectOptions(screen.getByLabelText('Dari dompet'), 'w-bca');
+    await user.selectOptions(screen.getByLabelText('Ke dompet'), 'w-cash');
+    await user.type(screen.getByLabelText('Biaya admin (opsional)'), '2.500');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: 'transfer', amount: 200000, walletId: 'w-bca', toWalletId: 'w-cash', occurredOn: TODAY, fee: 2500,
+    });
+  });
+
+  it('berhasil → nominal & catatan kosong, Tersimpan ✓, fokus ke nominal, pilihan tetap', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Transport' }));
+    await user.type(amountInput(), '15000');
+    await user.type(screen.getByLabelText('Catatan (opsional)'), 'angkot');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(await screen.findByText('Tersimpan ✓')).toBeInTheDocument();
+    expect(amountInput()).toHaveValue('');
+    expect(screen.getByLabelText('Catatan (opsional)')).toHaveValue('');
+    expect(document.activeElement).toBe(amountInput());
+    expect(screen.getByRole('button', { name: 'Transport' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Dompet')).toHaveValue('w-cash');
+  });
+
+  it('gagal → pesan error tampil dan isi form tetap', async () => {
+    const { user } = setup(vi.fn(async (): Promise<ActionResult> => ({ ok: false, error: 'X' })));
+    await user.type(amountInput(), '15000');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(await screen.findByText('X')).toBeInTheDocument();
+    expect(amountInput()).toHaveValue('15000');
+  });
+});

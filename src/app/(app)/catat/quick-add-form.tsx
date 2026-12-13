@@ -1,0 +1,274 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { FormError } from '@/components/form-error';
+import { NativeSelect } from '@/components/native-select';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import type { ActionResult } from '@/lib/money/actions';
+import { parseRupiahInput } from '@/lib/money/format';
+import type { TransactionInput } from '@/lib/money/schemas';
+import type { CategoryRow, TxKind, WalletRow } from '@/lib/money/types';
+import { cn } from '@/lib/utils';
+
+type Defaults = Record<'income' | 'expense', { walletId: string | null; categoryId: string | null }>;
+
+const KIND_TABS: { kind: TxKind; label: string }[] = [
+  { kind: 'expense', label: 'Pengeluaran' },
+  { kind: 'income', label: 'Pemasukan' },
+  { kind: 'transfer', label: 'Transfer' },
+];
+
+export interface QuickAddFormProps {
+  /** Hanya dompet yang tidak diarsipkan. */
+  wallets: WalletRow[];
+  categories: CategoryRow[];
+  defaults: Defaults;
+  onSubmit: (input: TransactionInput) => Promise<ActionResult>;
+  /** Hari ini di WIB, dihitung di server lewat todayJakarta(). */
+  today: string;
+}
+
+function otherWallet(wallets: WalletRow[], not: string | null): string {
+  return wallets.find((w) => w.id !== not)?.id ?? '';
+}
+
+export function QuickAddForm({ wallets, categories, defaults, onSubmit, today }: QuickAddFormProps) {
+  const [kind, setKind] = useState<TxKind>('expense');
+  const [amount, setAmount] = useState('');
+  const [categoryId, setCategoryId] = useState<string | null>(defaults.expense.categoryId);
+  const [walletId, setWalletId] = useState(defaults.expense.walletId ?? wallets[0]?.id ?? '');
+  const [toWalletId, setToWalletId] = useState(() => otherWallet(wallets, walletId));
+  const [fee, setFee] = useState('');
+  const [occurredOn, setOccurredOn] = useState(today);
+  const [note, setNote] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const amountRef = useRef<HTMLInputElement>(null);
+  const submitting = useRef(false);
+
+  useEffect(() => {
+    amountRef.current?.focus();
+  }, []);
+
+  const kindCategories = useMemo(
+    () =>
+      kind === 'transfer'
+        ? []
+        : categories.filter((c) => c.kind === kind).sort((a, b) => a.sort_order - b.sort_order),
+    [categories, kind],
+  );
+
+  function switchKind(next: TxKind) {
+    if (next === kind) return;
+    setKind(next);
+    setError(null);
+    setSaved(false);
+    if (next === 'transfer') {
+      if (toWalletId === walletId || !toWalletId) setToWalletId(otherWallet(wallets, walletId));
+    } else {
+      setCategoryId(defaults[next].categoryId);
+      if (defaults[next].walletId) setWalletId(defaults[next].walletId);
+    }
+    amountRef.current?.focus();
+  }
+
+  function buildInput(): TransactionInput | string {
+    const parsedAmount = parseRupiahInput(amount);
+    if (parsedAmount === null) return 'Nominal tidak valid';
+    if (!walletId) return 'Pilih dompet';
+    const trimmedNote = note.trim();
+    const noteField = trimmedNote ? { note: trimmedNote } : {};
+
+    if (kind === 'transfer') {
+      if (!toWalletId) return 'Pilih dompet tujuan';
+      if (toWalletId === walletId) return 'Dompet asal dan tujuan harus berbeda';
+      let feeField = {};
+      if (fee.trim() && fee.trim() !== '0') {
+        const parsedFee = parseRupiahInput(fee);
+        if (parsedFee === null) return 'Biaya admin tidak valid';
+        feeField = { fee: parsedFee };
+      }
+      return { kind, amount: parsedAmount, walletId, toWalletId, occurredOn, ...noteField, ...feeField };
+    }
+
+    if (!categoryId) return 'Pilih kategori';
+    return { kind, amount: parsedAmount, walletId, categoryId, occurredOn, ...noteField };
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (submitting.current) return;
+    setSaved(false);
+
+    const input = buildInput();
+    if (typeof input === 'string') {
+      setError(input);
+      return;
+    }
+
+    submitting.current = true;
+    setPending(true);
+    setError(null);
+    try {
+      const result = await onSubmit(input);
+      if (result.ok) {
+        setAmount('');
+        setNote('');
+        setFee('');
+        setSaved(true);
+        amountRef.current?.focus();
+      } else {
+        setError(result.error);
+      }
+    } catch {
+      setError('Gagal menyimpan, coba lagi.');
+    } finally {
+      submitting.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Jenis transaksi">
+        {KIND_TABS.map((t) => (
+          <button
+            key={t.kind}
+            type="button"
+            aria-pressed={kind === t.kind}
+            onClick={() => switchKind(t.kind)}
+            className={cn(
+              'rounded-lg py-2 text-sm font-medium transition-colors',
+              kind === t.kind ? 'bg-background shadow-sm' : 'text-muted-foreground',
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-1">
+        <Label htmlFor="qa-amount" className="text-muted-foreground">
+          Nominal
+        </Label>
+        <div className="flex items-baseline gap-2 border-b-2 border-primary/40 focus-within:border-primary">
+          <span className="text-2xl font-semibold text-muted-foreground">Rp</span>
+          <input
+            id="qa-amount"
+            ref={amountRef}
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="0"
+            value={amount}
+            onChange={(e) => {
+              setAmount(e.target.value);
+              setSaved(false);
+            }}
+            className="w-full bg-transparent py-2 text-4xl font-semibold tabular-nums outline-none placeholder:text-muted-foreground/40"
+          />
+        </div>
+      </div>
+
+      {kind !== 'transfer' && (
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">Kategori</legend>
+          <div className="flex flex-wrap gap-2">
+            {kindCategories.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={categoryId === c.id}
+                onClick={() => setCategoryId(c.id)}
+                className={cn(
+                  'rounded-full border px-3 py-1.5 text-sm transition-colors',
+                  categoryId === c.id
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-background hover:bg-muted',
+                )}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="qa-wallet">{kind === 'transfer' ? 'Dari dompet' : 'Dompet'}</Label>
+          <NativeSelect id="qa-wallet" value={walletId} onChange={(e) => setWalletId(e.target.value)}>
+            {wallets.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+
+        {kind === 'transfer' && (
+          <div className="space-y-1.5">
+            <Label htmlFor="qa-to-wallet">Ke dompet</Label>
+            <NativeSelect id="qa-to-wallet" value={toWalletId} onChange={(e) => setToWalletId(e.target.value)}>
+              {wallets.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        )}
+
+        {kind === 'transfer' && (
+          <div className="space-y-1.5">
+            <Label htmlFor="qa-fee">Biaya admin (opsional)</Label>
+            <Input
+              id="qa-fee"
+              inputMode="numeric"
+              placeholder="0"
+              value={fee}
+              onChange={(e) => setFee(e.target.value)}
+              className="h-10"
+            />
+          </div>
+        )}
+
+        <div className="space-y-1.5">
+          <Label htmlFor="qa-date">Tanggal</Label>
+          <Input
+            id="qa-date"
+            type="date"
+            value={occurredOn}
+            onChange={(e) => setOccurredOn(e.target.value)}
+            className="h-10"
+          />
+        </div>
+
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="qa-note">Catatan (opsional)</Label>
+          <Input
+            id="qa-note"
+            value={note}
+            maxLength={200}
+            onChange={(e) => setNote(e.target.value)}
+            className="h-10"
+          />
+        </div>
+      </div>
+
+      <FormError message={error} />
+      {saved && (
+        <p role="status" className="text-sm font-medium text-primary">
+          Tersimpan ✓
+        </p>
+      )}
+
+      <Button type="submit" className="h-12 w-full text-base" disabled={pending}>
+        {pending ? 'Menyimpan…' : 'Simpan'}
+      </Button>
+    </form>
+  );
+}
