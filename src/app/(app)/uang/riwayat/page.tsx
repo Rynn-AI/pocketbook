@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { lookupsFrom, TxItem } from '@/components/money/tx-item';
 import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { isMonthKey, monthKey, shiftMonth, todayJakarta } from '@/lib/dates';
+import { isMonthKey, monthKey, shiftMonth } from '@/lib/dates';
+import { todayJakartaNow } from '@/lib/today';
 import { isUuid } from '@/lib/ids';
 import { formatRupiah } from '@/lib/money/format';
 import { arrangeHistory, formatDateHeading } from '@/lib/money/history';
@@ -21,10 +24,19 @@ const monthLabel = (month: string) =>
     new Date(`${month}-01T00:00:00Z`),
   );
 
-export default async function RiwayatPage({ searchParams }: PageProps<'/uang/riwayat'>) {
+// Suspense langsung di halaman: navigasi pindah seketika, data menyusul.
+export default function RiwayatPage({ searchParams }: PageProps<'/uang/riwayat'>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <RiwayatContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function RiwayatContent({ searchParams }: Pick<PageProps<'/uang/riwayat'>, 'searchParams'>) {
   const sp = await searchParams;
   const bulanParam = first(sp.bulan);
-  const month = isMonthKey(bulanParam) ? bulanParam : monthKey(todayJakarta());
+  const month = isMonthKey(bulanParam) ? bulanParam : monthKey(await todayJakartaNow());
   const walletId = isUuid(first(sp.dompet)) ? first(sp.dompet) : undefined;
   const categoryId = isUuid(first(sp.kategori)) ? first(sp.kategori) : undefined;
 

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { RenameForm } from '@/components/rename-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { renameWalletGroup } from '@/lib/money/actions';
@@ -11,7 +13,16 @@ import { WalletItem } from './wallet-item';
 
 export const metadata: Metadata = { title: 'Dompet · Pocketbook' };
 
-export default async function DompetPage() {
+// Suspense langsung di halaman: navigasi pindah seketika, data menyusul.
+export default function DompetPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <DompetContent />
+    </Suspense>
+  );
+}
+
+async function DompetContent() {
   const [{ groups, wallets }, txs] = await Promise.all([getWalletData(), getAllTransactions()]);
   const balances = computeWalletBalances(wallets, txs);
   const active = wallets.filter((w) => !w.archived);

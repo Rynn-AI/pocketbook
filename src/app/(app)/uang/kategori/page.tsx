@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { RenameForm } from '@/components/rename-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { renameCategory } from '@/lib/money/actions';
@@ -37,7 +39,16 @@ function CategoryList({ title, kind, categories }: { title: string; kind: Catego
   );
 }
 
-export default async function KategoriPage() {
+// Suspense langsung di halaman: navigasi pindah seketika, data menyusul.
+export default function KategoriPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <KategoriContent />
+    </Suspense>
+  );
+}
+
+async function KategoriContent() {
   const categories = await getCategories();
 
   return (

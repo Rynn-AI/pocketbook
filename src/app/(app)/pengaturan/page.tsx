@@ -1,9 +1,23 @@
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { createClient } from '@/lib/supabase/server';
 import { signOut } from '@/app/login/actions';
 
-export default async function PengaturanPage() {
+export const metadata: Metadata = { title: 'Pengaturan · Pocketbook' };
+
+// Suspense langsung di halaman: navigasi pindah seketika, data menyusul.
+export default function PengaturanPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <PengaturanContent />
+    </Suspense>
+  );
+}
+
+async function PengaturanContent() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
 

@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { isMonthKey, monthKey, shiftMonth, todayJakarta } from '@/lib/dates';
+import { isMonthKey, monthKey, shiftMonth } from '@/lib/dates';
+import { todayJakartaNow } from '@/lib/today';
 import { formatRupiah } from '@/lib/money/format';
 import { getCategories, getTransactions } from '@/lib/money/queries';
 import { monthlySummary } from '@/lib/money/summary';
@@ -14,10 +17,19 @@ const monthLabel = (month: string) =>
     new Date(`${month}-01T00:00:00Z`),
   );
 
-export default async function RingkasanPage({ searchParams }: PageProps<'/uang/ringkasan'>) {
+// Suspense langsung di halaman: navigasi pindah seketika, data menyusul.
+export default function RingkasanPage({ searchParams }: PageProps<'/uang/ringkasan'>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <RingkasanContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function RingkasanContent({ searchParams }: Pick<PageProps<'/uang/ringkasan'>, 'searchParams'>) {
   const sp = await searchParams;
   const raw = Array.isArray(sp.bulan) ? sp.bulan[0] : sp.bulan;
-  const month = isMonthKey(raw) ? raw : monthKey(todayJakarta());
+  const month = isMonthKey(raw) ? raw : monthKey(await todayJakartaNow());
 
   const [txs, categories] = await Promise.all([getTransactions({ month }), getCategories()]);
   const { income, expense, byCategory } = monthlySummary(txs, month);

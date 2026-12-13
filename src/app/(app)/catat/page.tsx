@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { todayJakarta } from '@/lib/dates';
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/page-skeleton';
+import { todayJakartaNow } from '@/lib/today';
 import { createTransaction } from '@/lib/money/actions';
 import { pickQuickAddDefaults } from '@/lib/money/quick-add-defaults';
 import { getAllTransactions, getCategories, getWalletData } from '@/lib/money/queries';
@@ -8,7 +10,16 @@ import { QuickAddForm } from './quick-add-form';
 
 export const metadata: Metadata = { title: 'Catat · Pocketbook' };
 
-export default async function CatatPage() {
+// Suspense langsung di halaman: navigasi pindah seketika, data menyusul.
+export default function CatatPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <CatatContent />
+    </Suspense>
+  );
+}
+
+async function CatatContent() {
   const [{ wallets }, categories, txs] = await Promise.all([
     getWalletData(),
     getCategories(),
@@ -41,7 +52,7 @@ export default async function CatatPage() {
         categories={categories}
         defaults={defaults}
         onSubmit={createTransaction}
-        today={todayJakarta()}
+        today={await todayJakartaNow()}
       />
     </section>
   );

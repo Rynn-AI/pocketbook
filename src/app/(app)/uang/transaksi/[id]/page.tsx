@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { notFound } from 'next/navigation';
-import { todayJakarta } from '@/lib/dates';
+import { todayJakartaNow } from '@/lib/today';
 import { getCategories, getTransaction, getWalletData } from '@/lib/money/queries';
 import type { TransactionInput } from '@/lib/money/schemas';
 import type { TxRow } from '@/lib/money/types';
@@ -32,7 +34,16 @@ function toInput(main: TxRow, fee: TxRow | null): TransactionInput {
   };
 }
 
-export default async function EditTransaksiPage({ params }: PageProps<'/uang/transaksi/[id]'>) {
+// Suspense langsung di halaman: navigasi pindah seketika, data menyusul.
+export default function EditTransaksiPage({ params }: PageProps<'/uang/transaksi/[id]'>) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <EditTransaksiContent params={params} />
+    </Suspense>
+  );
+}
+
+async function EditTransaksiContent({ params }: Pick<PageProps<'/uang/transaksi/[id]'>, 'params'>) {
   const { id } = await params;
   const [found, { wallets }, categories] = await Promise.all([getTransaction(id), getWalletData(), getCategories()]);
   if (!found) notFound();
@@ -63,7 +74,7 @@ export default async function EditTransaksiPage({ params }: PageProps<'/uang/tra
           expense: { walletId: main.wallet_id, categoryId: null },
           income: { walletId: main.wallet_id, categoryId: null },
         }}
-        today={todayJakarta()}
+        today={await todayJakartaNow()}
       />
     </section>
   );

@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { lookupsFrom, TxItem } from '@/components/money/tx-item';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { monthKey, todayJakarta } from '@/lib/dates';
+import { monthKey } from '@/lib/dates';
+import { todayJakartaNow } from '@/lib/today';
 import { computeTotals, computeWalletBalances } from '@/lib/money/balances';
 import { formatRupiah } from '@/lib/money/format';
 import { getAllTransactions, getCategories, getWalletData } from '@/lib/money/queries';
@@ -11,14 +14,23 @@ import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'Uang · Pocketbook' };
 
-export default async function UangPage() {
+// Suspense langsung di halaman: navigasi pindah seketika, data menyusul.
+export default function UangPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <UangContent />
+    </Suspense>
+  );
+}
+
+async function UangContent() {
   const [{ groups, wallets }, txs, categories] = await Promise.all([
     getWalletData(),
     getAllTransactions(),
     getCategories(),
   ]);
   const totals = computeTotals(groups, wallets, computeWalletBalances(wallets, txs));
-  const thisMonth = monthKey(todayJakarta());
+  const thisMonth = monthKey(await todayJakartaNow());
   const { expense } = monthlySummary(txs, thisMonth);
   const recent = txs.filter((t) => t.parent_transfer_id === null).slice(0, 5);
   const lookups = lookupsFrom(wallets, categories);
