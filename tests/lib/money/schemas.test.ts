@@ -19,7 +19,8 @@ describe('transactionInputSchema', () => {
   it('nominal 0 ditolak', () => expect(firstError({ ...expense, amount: 0 })).toBe('Nominal harus lebih dari 0'));
 
   it('pengeluaran tanpa kategori ditolak', () => {
-    const { categoryId: _omit, ...noCategory } = expense;
+    const noCategory: Record<string, unknown> = { ...expense };
+    delete noCategory.categoryId;
     expect(firstError(noCategory)).toBe('Pilih kategori');
   });
 

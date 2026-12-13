@@ -25,3 +25,19 @@ export function parseRupiahInput(input: string): number | null {
   if (!Number.isSafeInteger(n) || n <= 0) return null;
   return n;
 }
+
+/**
+ * Saldo awal dompet: seperti parseRupiahInput, tetapi kosong/"0" → 0 dan
+ * boleh negatif dengan tanda "-" di depan (misalnya "-25.000", "- Rp 1.000").
+ */
+export function parseBalanceInput(input: string): number | null {
+  let s = input.trim();
+  if (s === '' || s === '0') return 0;
+  let sign = 1;
+  if (s.startsWith('-')) {
+    sign = -1;
+    s = s.slice(1);
+  }
+  const n = parseRupiahInput(s);
+  return n === null ? null : sign * n;
+}
