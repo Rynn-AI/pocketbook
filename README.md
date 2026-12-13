@@ -1,3 +1,5 @@
+<img src="public/icons/logo.svg" alt="Logo Pocketbook" width="96" />
+
 # Pocketbook
 
 *Pocketbook: your wallet and your lecture notes, in one place.*
