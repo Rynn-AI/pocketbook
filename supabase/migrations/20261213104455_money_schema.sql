@@ -56,6 +56,14 @@ create index wallets_user_idx on public.wallets (user_id);
 create index categories_user_idx on public.categories (user_id);
 create index transactions_parent_idx on public.transactions (parent_transfer_id);
 
+-- ===== Hak akses Data API =====
+-- Eksplisit, supaya tetap jalan di proyek yang tidak otomatis membuka tabel baru ke API.
+-- Hanya untuk user yang login; RLS di bawah tetap membatasi ke baris miliknya sendiri.
+
+grant select, insert, update, delete on
+  public.wallet_groups, public.wallets, public.categories, public.transactions
+  to authenticated;
+
 -- ===== Row Level Security =====
 
 alter table public.wallet_groups enable row level security;

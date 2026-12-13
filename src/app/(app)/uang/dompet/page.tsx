@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { RenameForm } from '@/components/rename-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { renameWalletGroup } from '@/lib/money/actions';
-import { computeWalletBalances } from '@/lib/money/balances';
+import { computeTotals, computeWalletBalances } from '@/lib/money/balances';
 import { formatRupiah } from '@/lib/money/format';
 import { getAllTransactions, getWalletData } from '@/lib/money/queries';
 import { AddGroupForm, AddWalletForm } from './add-forms';
@@ -16,6 +16,10 @@ export default async function DompetPage() {
   const balances = computeWalletBalances(wallets, txs);
   const active = wallets.filter((w) => !w.archived);
   const archived = wallets.filter((w) => w.archived);
+  // Total grup sama persis dengan Beranda: dompet arsip yang masih bersaldo tetap dihitung.
+  const groupTotals = Object.fromEntries(
+    computeTotals(groups, wallets, balances).groups.map((g) => [g.id, g.total]),
+  );
 
   return (
     <section className="space-y-6">
@@ -28,7 +32,7 @@ export default async function DompetPage() {
 
       {groups.map((g) => {
         const inGroup = active.filter((w) => w.group_id === g.id);
-        const total = inGroup.reduce((sum, w) => sum + (balances[w.id] ?? 0), 0);
+        const total = groupTotals[g.id] ?? 0;
         return (
           <Card key={g.id}>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QuickAddForm } from '@/app/(app)/catat/quick-add-form';
 import type { ActionResult } from '@/lib/money/actions';
@@ -160,6 +160,49 @@ describe('QuickAddForm', () => {
     expect(screen.getByLabelText('Dari dompet')).toHaveValue('w-bca');
     expect(screen.getByLabelText('Ke dompet')).toHaveValue('w-cash');
     expect(screen.getByLabelText('Biaya admin (opsional)')).toHaveValue('2.500');
+  });
+
+  it('hari berganti (prop today baru) → tanggal ikut berganti', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(async (): Promise<ActionResult> => ({ ok: true }));
+    const props = { wallets, categories, defaults, onSubmit };
+    const { rerender } = render(<QuickAddForm {...props} today="2026-12-13" />);
+    rerender(<QuickAddForm {...props} today="2026-12-14" />);
+    expect(screen.getByLabelText('Tanggal')).toHaveValue('2026-12-14');
+    await user.type(amountInput(), '5000');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ occurredOn: '2026-12-14' }));
+  });
+
+  it('tanggal yang diubah kembali ke hari ini setelah tersimpan', async () => {
+    const { user, onSubmit } = setup();
+    // user.type tidak bekerja pada <input type="date"> di jsdom.
+    fireEvent.change(screen.getByLabelText('Tanggal'), { target: { value: '2026-12-10' } });
+    await user.type(amountInput(), '5000');
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ occurredOn: '2026-12-10' }));
+    await screen.findByText('Tersimpan ✓');
+    expect(screen.getByLabelText('Tanggal')).toHaveValue(TODAY);
+  });
+
+  it('mode edit: berhasil simpan tidak mengosongkan isi form', async () => {
+    const user = userEvent.setup();
+    render(
+      <QuickAddForm
+        wallets={wallets}
+        categories={categories}
+        defaults={defaults}
+        onSubmit={vi.fn(async (): Promise<ActionResult> => ({ ok: true }))}
+        today={TODAY}
+        submitLabel="Simpan perubahan"
+        initial={{ kind: 'expense', amount: 25000, walletId: 'w-bca', categoryId: 'c-transport', occurredOn: '2026-12-01', note: 'ojek' }}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Simpan perubahan' })).not.toBeDisabled());
+    expect(amountInput()).toHaveValue('25.000');
+    expect(screen.getByLabelText('Catatan (opsional)')).toHaveValue('ojek');
+    expect(screen.getByLabelText('Tanggal')).toHaveValue('2026-12-01');
   });
 
   it('gagal → pesan error tampil dan isi form tetap', async () => {

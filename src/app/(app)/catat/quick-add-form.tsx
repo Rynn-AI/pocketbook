@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { NativeSelect } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
@@ -60,7 +60,10 @@ export function QuickAddForm({
   const [fee, setFee] = useState(
     initial?.kind === 'transfer' && initial.fee ? formatAmountField(initial.fee) : '',
   );
-  const [occurredOn, setOccurredOn] = useState(initial?.occurredOn ?? today);
+  // null = "hari ini": selalu ikut prop `today` terbaru dari server, jadi tanggal tidak
+  // basi kalau halaman disimpan (Activity/cacheComponents) melewati tengah malam.
+  const [pickedDate, setPickedDate] = useState<string | null>(initial?.occurredOn ?? null);
+  const occurredOn = pickedDate ?? today;
   const [note, setNote] = useState(initial?.note ?? '');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +75,16 @@ export function QuickAddForm({
   useEffect(() => {
     amountRef.current?.focus();
   }, []);
+
+  // Catat cepat yang disembunyikan (Activity) lalu dibuka lagi mulai bersih: tanggal hari ini,
+  // tanpa "Tersimpan ✓" lama. Cleanup ini jalan saat halaman disembunyikan.
+  useLayoutEffect(() => {
+    if (initial) return;
+    return () => {
+      setPickedDate(null);
+      setSaved(false);
+    };
+  }, [initial]);
 
   const kindCategories = useMemo(
     () =>
@@ -135,11 +148,15 @@ export function QuickAddForm({
     try {
       const result = await onSubmit(input);
       if (result.ok) {
-        setAmount('');
-        setNote('');
-        setFee('');
-        setSaved(true);
-        amountRef.current?.focus();
+        if (!initial) {
+          // Catat cepat: siap untuk transaksi berikutnya. Mode edit tetap menampilkan nilai yang disimpan.
+          setAmount('');
+          setNote('');
+          setFee('');
+          setPickedDate(null);
+          setSaved(true);
+          amountRef.current?.focus();
+        }
       } else {
         setError(result.error);
       }
@@ -261,7 +278,7 @@ export function QuickAddForm({
             id="qa-date"
             type="date"
             value={occurredOn}
-            onChange={(e) => setOccurredOn(e.target.value)}
+            onChange={(e) => setPickedDate(e.target.value || null)}
             className="h-10"
           />
         </div>

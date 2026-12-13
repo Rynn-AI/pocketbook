@@ -41,6 +41,7 @@ export default async function EditTransaksiPage({ params }: PageProps<'/uang/tra
   // Dompet arsip yang dipakai transaksi ini tetap harus bisa dipilih saat edit.
   const used = new Set([main.wallet_id, main.to_wallet_id]);
   const selectable = wallets.filter((w) => !w.archived || used.has(w.id));
+  const initial = toInput(main, fee);
 
   return (
     <section className="mx-auto max-w-lg space-y-4">
@@ -51,8 +52,11 @@ export default async function EditTransaksiPage({ params }: PageProps<'/uang/tra
         <h1 className="text-2xl font-semibold">Edit transaksi</h1>
       </div>
       <EditTransaction
+        // Halaman bisa disimpan (Activity): key dari data memaksa form dipasang ulang kalau
+        // transaksinya berubah (misalnya diedit dari perangkat lain), bukan memakai state lama.
+        key={JSON.stringify(initial)}
         id={main.id}
-        initial={toInput(main, fee)}
+        initial={initial}
         wallets={selectable}
         categories={categories}
         defaults={{
