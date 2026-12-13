@@ -3,12 +3,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { DocumentList } from '@/components/kuliah/document-list';
 import { ScheduleEditor } from '@/components/kuliah/schedule-editor';
+import { StorageMeter } from '@/components/kuliah/storage-meter';
 import { PageHeader, SectionHeading } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { saveSchedules } from '@/lib/kuliah/actions';
-import { getCourse } from '@/lib/kuliah/queries';
+import { getCourse, getStorageUsage, getUserId, type DocumentWithUrls } from '@/lib/kuliah/queries';
 import { nextSessionNumber } from '@/lib/kuliah/sessions';
+import { storageStatus } from '@/lib/kuliah/storage';
 import { formatSessionDate, formatTimeRange, normalizeTime } from '@/lib/kuliah/time';
 import type { ClassSessionRow } from '@/lib/kuliah/types';
 import { todayJakartaNow } from '@/lib/today';
@@ -83,6 +86,27 @@ function SessionRow({
         </span>
       </Link>
     </li>
+  );
+}
+
+async function DocumentsTab({
+  courseId,
+  documents,
+}: {
+  courseId: string;
+  documents: DocumentWithUrls[];
+}) {
+  const [userId, usedBytes] = await Promise.all([getUserId(), getStorageUsage()]);
+  const storage = storageStatus(usedBytes);
+  return (
+    <div className="space-y-4">
+      {storage.warn && (
+        <div className="surface p-4">
+          <StorageMeter usedBytes={usedBytes} />
+        </div>
+      )}
+      <DocumentList userId={userId} courseId={courseId} documents={documents} storageFull={storage.full} />
+    </div>
   );
 }
 
@@ -162,7 +186,7 @@ async function CourseContent({ params, searchParams }: Pick<PageProps<'/kuliah/m
         <ScheduleEditor initial={schedules} onSave={saveSchedules.bind(null, course.id)} />
       )}
 
-      {tab === 'dokumen' && <p className="surface p-5 text-sm text-muted-foreground">Belum ada dokumen.</p>}
+      {tab === 'dokumen' && <DocumentsTab courseId={course.id} documents={data.documents} />}
 
       {tab === 'info' && (
         <div className="surface p-4">

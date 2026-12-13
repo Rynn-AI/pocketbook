@@ -1,9 +1,11 @@
 import { LogOut } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { StorageMeter } from '@/components/kuliah/storage-meter';
 import { PageHeader, SectionHeading } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { Button } from '@/components/ui/button';
+import { getStorageUsage } from '@/lib/kuliah/queries';
 import { createClient } from '@/lib/supabase/server';
 import { signOut } from '@/app/login/actions';
 
@@ -20,7 +22,7 @@ export default function PengaturanPage() {
 
 async function PengaturanContent() {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
+  const [{ data }, usedBytes] = await Promise.all([supabase.auth.getUser(), getStorageUsage()]);
   const email = data.user?.email ?? '-';
 
   return (
@@ -45,6 +47,13 @@ async function PengaturanContent() {
               Keluar
             </Button>
           </form>
+        </div>
+      </section>
+      <section aria-labelledby="penyimpanan" className="mt-8">
+        <SectionHeading id="penyimpanan" title="Penyimpanan" />
+        <div className="surface space-y-2 p-4">
+          <StorageMeter usedBytes={usedBytes} />
+          <p className="text-sm text-muted-foreground">Foto papan tulis dan dokumen kuliah. Batas paket gratis 1 GB.</p>
         </div>
       </section>
     </section>
