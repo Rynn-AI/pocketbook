@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import type { ActionResult } from '@/lib/action-result';
 import type { ZodType } from 'zod';
 import { isUuid } from '@/lib/ids';
 import { createClient } from '@/lib/supabase/server';
@@ -8,7 +9,7 @@ import { buildTransactionRows } from './build-rows';
 import { nameInputSchema, transactionInputSchema, walletInputSchema } from './schemas';
 import type { CategoryKind } from './types';
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type { ActionResult };
 
 const SAVE_FAILED = 'Gagal menyimpan, coba lagi.';
 const NOT_FOUND = 'Data tidak ditemukan.';
