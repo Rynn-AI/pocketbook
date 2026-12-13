@@ -3,9 +3,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { PhotoGallery } from '@/components/kuliah/photo-gallery';
+import { PhotoUploader } from '@/components/kuliah/photo-uploader';
 import { PageHeader, SectionHeading } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
-import { getSessionDetail } from '@/lib/kuliah/queries';
+import { getSessionDetail, getStorageUsage, getUserId } from '@/lib/kuliah/queries';
+import { storageStatus } from '@/lib/kuliah/storage';
 import { formatSessionDate, formatShortDate, formatTimeRange } from '@/lib/kuliah/time';
 import { SessionContent, SessionScheduleForm } from './session-form';
 
@@ -21,9 +24,9 @@ export default function SesiPage({ params }: PageProps<'/kuliah/sesi/[id]'>) {
 
 async function SesiContent({ params }: Pick<PageProps<'/kuliah/sesi/[id]'>, 'params'>) {
   const { id } = await params;
-  const detail = await getSessionDetail(id);
+  const [detail, userId, usedBytes] = await Promise.all([getSessionDetail(id), getUserId(), getStorageUsage()]);
   if (!detail) notFound();
-  const { session, course, previous } = detail;
+  const { session, course, previous, photos } = detail;
   const cancelled = session.status === 'cancelled';
 
   return (
@@ -58,6 +61,12 @@ async function SesiContent({ params }: Pick<PageProps<'/kuliah/sesi/[id]'>, 'par
           initialTopic={session.topic ?? ''}
           initialNotes={session.notes ?? ''}
         />
+
+        <section aria-labelledby="foto-papan" className="space-y-3">
+          <SectionHeading id="foto-papan" title="Foto papan tulis" />
+          <PhotoGallery photos={photos} />
+          <PhotoUploader userId={userId} sessionId={session.id} storageFull={storageStatus(usedBytes).full} />
+        </section>
 
         {previous && (
           <section aria-labelledby="sesi-sebelumnya">
