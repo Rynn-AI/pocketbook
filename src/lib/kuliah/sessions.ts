@@ -1,0 +1,116 @@
+// Aturan sesi kuliah: pembuatan otomatis dari jadwal, perubahan jadwal, sesi sebelumnya.
+// Fungsi murni; tanggal "YYYY-MM-DD", jam dinormalkan ke "HH:MM".
+
+import { addDays, isoWeekday } from '@/lib/dates';
+import { normalizeTime } from './time';
+import type { ClassSessionRow } from './types';
+
+export interface SemesterRange {
+  starts_on: string;
+  ends_on: string;
+  breaks: { starts_on: string; ends_on: string }[];
+}
+export interface ScheduleSlot { id: string; weekday: number; start_time: string; end_time: string; location: string | null }
+export interface PlannedSession { schedule_id: string; occurs_on: string; start_time: string; end_time: string; location: string | null }
+export interface NewSession extends PlannedSession { course_id: string; number: number; source: 'auto' }
+export interface SessionTimeUpdate { id: string; start_time: string; end_time: string; location: string | null }
+
+function byDateTime(a: { occurs_on: string; start_time: string }, b: { occurs_on: string; start_time: string }): number {
+  if (a.occurs_on !== b.occurs_on) return a.occurs_on < b.occurs_on ? -1 : 1;
+  const ta = normalizeTime(a.start_time);
+  const tb = normalizeTime(b.start_time);
+  return ta === tb ? 0 : ta < tb ? -1 : 1;
+}
+
+/** Semua pertemuan dari max(from, awal semester) s.d. akhir semester, kecuali di rentang libur (inklusif). */
+export function generateSessionDates(range: SemesterRange, from: string, schedules: ScheduleSlot[]): PlannedSession[] {
+  const out: PlannedSession[] = [];
+  const isBreak = (d: string) => range.breaks.some((b) => d >= b.starts_on && d <= b.ends_on);
+  const start = from > range.starts_on ? from : range.starts_on;
+  for (let d = start; d <= range.ends_on; d = addDays(d, 1)) {
+    if (isBreak(d)) continue;
+    const wd = isoWeekday(d);
+    for (const s of schedules) {
+      if (s.weekday !== wd) continue;
+      out.push({
+        schedule_id: s.id, occurs_on: d,
+        start_time: normalizeTime(s.start_time), end_time: normalizeTime(s.end_time), location: s.location,
+      });
+    }
+  }
+  return out.sort(byDateTime);
+}
+
+/** Sesi berisi = ada topik/catatan (setelah trim) atau ada foto. */
+export function hasContent(s: Pick<ClassSessionRow, 'id' | 'topic' | 'notes'>, photoSessionIds: Set<string>): boolean {
+  return Boolean(s.topic?.trim()) || Boolean(s.notes?.trim()) || photoSessionIds.has(s.id);
+}
+
+/** Nomor terbesar + 1, atau 1 kalau belum ada sesi. */
+export function nextSessionNumber(sessions: { number: number }[]): number {
+  return sessions.reduce((max, s) => Math.max(max, s.number), 0) + 1;
+}
+
+/**
+ * Rencana perubahan saat jadwal mata kuliah disimpan.
+ * Hanya sesi auto, belum digeser, terjadwal, setelah hari ini, dan kosong yang boleh diganti;
+ * nomor sesi yang sudah ada tidak pernah berubah.
+ */
+export function planScheduleChange(a: {
+  courseId: string; range: SemesterRange; schedules: ScheduleSlot[];
+  existing: ClassSessionRow[]; photoSessionIds: Set<string>; today: string;
+}): { deleteIds: string[]; update: SessionTimeUpdate[]; create: NewSession[] } {
+  const from = a.existing.length === 0 ? a.range.starts_on : addDays(a.today, 1);
+  const candidates = generateSessionDates(a.range, from, a.schedules);
+  const key = (scheduleId: string | null, date: string) => `${scheduleId}|${date}`;
+  const candidateByKey = new Map(candidates.map((c) => [key(c.schedule_id, c.occurs_on), c]));
+
+  const replaceable = (s: ClassSessionRow) =>
+    s.source === 'auto' && !s.edited && s.status === 'scheduled' && s.occurs_on > a.today && !hasContent(s, a.photoSessionIds);
+
+  const deleteIds: string[] = [];
+  const update: SessionTimeUpdate[] = [];
+  const kept: ClassSessionRow[] = [];
+  const matched = new Set<string>();
+
+  for (const s of a.existing) {
+    if (!replaceable(s)) { kept.push(s); continue; }
+    const k = key(s.schedule_id, s.occurs_on);
+    const c = candidateByKey.get(k);
+    if (!c) { deleteIds.push(s.id); continue; }
+    kept.push(s);
+    matched.add(k);
+    if (normalizeTime(s.start_time) !== c.start_time || normalizeTime(s.end_time) !== c.end_time || s.location !== c.location) {
+      update.push({ id: s.id, start_time: c.start_time, end_time: c.end_time, location: c.location });
+    }
+  }
+
+  const keptSlots = new Set(kept.map((s) => `${s.occurs_on}|${normalizeTime(s.start_time)}`));
+  let number = nextSessionNumber(kept);
+  const create: NewSession[] = candidates
+    .filter((c) => !matched.has(key(c.schedule_id, c.occurs_on)) && !keptSlots.has(`${c.occurs_on}|${c.start_time}`))
+    .map((c) => ({ ...c, course_id: a.courseId, number: number++, source: 'auto' as const }));
+
+  return { deleteIds, update, create };
+}
+
+/** Sesi tidak batal terakhir sebelum `current` (menurut tanggal lalu jam). */
+export function previousSession<T extends Pick<ClassSessionRow, 'id' | 'occurs_on' | 'start_time' | 'status'>>(
+  sessions: T[], current: T,
+): T | null {
+  let best: T | null = null;
+  for (const s of sessions) {
+    if (s.id === current.id || s.status === 'cancelled' || byDateTime(s, current) >= 0) continue;
+    if (!best || byDateTime(s, best) > 0) best = s;
+  }
+  return best;
+}
+
+/** Sesi hari ini dan besok (termasuk yang batal), urut jam. `today` = tanggal WIB. */
+export function todayAndTomorrow<T extends Pick<ClassSessionRow, 'occurs_on' | 'start_time'>>(
+  sessions: T[], today: string,
+): { today: T[]; tomorrow: T[] } {
+  const tomorrow = addDays(today, 1);
+  const pick = (d: string) => sessions.filter((s) => s.occurs_on === d).sort(byDateTime);
+  return { today: pick(today), tomorrow: pick(tomorrow) };
+}
