@@ -114,3 +114,21 @@ export function todayAndTomorrow<T extends Pick<ClassSessionRow, 'occurs_on' | '
   const pick = (d: string) => sessions.filter((s) => s.occurs_on === d).sort(byDateTime);
   return { today: pick(today), tomorrow: pick(tomorrow) };
 }
+
+/** Titik warna mata kuliah per tanggal untuk kalender bulan: maks `max` titik, sisanya `extra`. Sesi batal diabaikan. */
+export function calendarDots(
+  sessions: (Pick<ClassSessionRow, 'occurs_on' | 'start_time' | 'status'> & { course: { color: string } })[],
+  max = 3,
+): Map<string, { colors: string[]; extra: number }> {
+  const byDate = new Map<string, typeof sessions>();
+  for (const s of sessions) {
+    if (s.status === 'cancelled') continue;
+    byDate.set(s.occurs_on, [...(byDate.get(s.occurs_on) ?? []), s]);
+  }
+  const out = new Map<string, { colors: string[]; extra: number }>();
+  for (const [date, list] of byDate) {
+    const sorted = [...list].sort(byDateTime);
+    out.set(date, { colors: sorted.slice(0, max).map((s) => s.course.color), extra: Math.max(0, sorted.length - max) });
+  }
+  return out;
+}

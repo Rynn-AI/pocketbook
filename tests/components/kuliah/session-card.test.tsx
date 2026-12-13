@@ -31,3 +31,12 @@ it('showDate menampilkan tanggal', () => {
   render(<SessionCard session={session} course={course} showDate />);
   expect(screen.getByRole('link')).toHaveTextContent('Senin, 21 Sep');
 });
+
+it('compact: jam, nama, dan nomor sesi tanpa topik', () => {
+  render(<SessionCard session={session} course={course} compact />);
+  const link = screen.getByRole('link');
+  expect(link).toHaveTextContent('09.00–10.40');
+  expect(link).toHaveTextContent('Algoritma');
+  expect(link).toHaveTextContent('Sesi 3');
+  expect(link).not.toHaveTextContent('Rekursi');
+});

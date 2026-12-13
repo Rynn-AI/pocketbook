@@ -11,12 +11,34 @@ export function SessionCard({
   session,
   course,
   showDate = false,
+  compact = false,
 }: {
   session: CardSession;
   course: Pick<CourseRow, 'name' | 'color'>;
   showDate?: boolean;
+  /** Versi sempit untuk kolom kalender minggu: jam, nama, nomor sesi. */
+  compact?: boolean;
 }) {
   const cancelled = session.status === 'cancelled';
+  if (compact) {
+    return (
+      <Link
+        href={`/kuliah/sesi/${session.id}`}
+        title={cancelled ? `${course.name} (batal)` : course.name}
+        className={cn(
+          'relative block overflow-hidden rounded-xl bg-card/80 py-2 pr-2 pl-3 text-xs ring-1 ring-border transition-colors hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+          cancelled && 'opacity-70',
+        )}
+      >
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: course.color }} />
+        <span className={cn('block font-semibold tabular-nums', cancelled && 'line-through')}>
+          {formatTimeRange(session.start_time, session.end_time)}
+        </span>
+        <span className={cn('block truncate font-medium', cancelled && 'line-through')}>{course.name}</span>
+        <span className="block text-muted-foreground">{cancelled ? 'Batal' : `Sesi ${session.number}`}</span>
+      </Link>
+    );
+  }
   return (
     <Link
       href={`/kuliah/sesi/${session.id}`}

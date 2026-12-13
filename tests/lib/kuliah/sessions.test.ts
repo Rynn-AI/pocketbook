@@ -1,5 +1,5 @@
 import {
-  generateSessionDates, hasContent, nextSessionNumber, planScheduleChange,
+  calendarDots, generateSessionDates, hasContent, nextSessionNumber, planScheduleChange,
   previousSession, todayAndTomorrow, type ScheduleSlot, type SemesterRange,
 } from '@/lib/kuliah/sessions';
 import type { ClassSessionRow } from '@/lib/kuliah/types';
@@ -116,4 +116,20 @@ it('todayAndTomorrow memakai tanggal yang diberikan', () => {
   const r = todayAndTomorrow(list, '2026-12-31');
   expect(r.today.map((s) => s.start_time)).toEqual(['08:00', '13:00']);
   expect(r.tomorrow).toHaveLength(1);
+});
+
+describe('calendarDots', () => {
+  const at = (occurs_on: string, color: string, status: 'scheduled' | 'cancelled' = 'scheduled', start_time = '09:00') =>
+    ({ occurs_on, start_time, status, course: { color } });
+  it('maksimal 3 titik per hari, sisanya dihitung sebagai +n, urut jam', () => {
+    const dots = calendarDots([
+      at('2026-12-14', '#a', 'scheduled', '13:00'), at('2026-12-14', '#b', 'scheduled', '08:00'),
+      at('2026-12-14', '#c'), at('2026-12-14', '#d', 'scheduled', '15:00'), at('2026-12-14', '#e', 'scheduled', '16:00'),
+    ]);
+    expect(dots.get('2026-12-14')).toEqual({ colors: ['#b', '#c', '#a'], extra: 2 });
+  });
+  it('sesi batal tidak dihitung', () => {
+    const dots = calendarDots([at('2026-12-15', '#a', 'cancelled')]);
+    expect(dots.has('2026-12-15')).toBe(false);
+  });
 });

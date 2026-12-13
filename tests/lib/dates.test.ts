@@ -1,4 +1,4 @@
-import { todayJakarta, monthKey, monthBounds, addDays, isoWeekday, startOfWeek, monthGrid } from '@/lib/dates';
+import { todayJakarta, monthKey, monthBounds, addDays, isoWeekday, startOfWeek, monthGrid, isDateKey } from '@/lib/dates';
 
 it('00.30 WIB sudah hari berikutnya', () =>
   expect(todayJakarta(new Date('2026-12-13T17:30:00Z'))).toBe('2026-12-14'));
@@ -22,4 +22,13 @@ describe('aritmetika tanggal', () => {
     expect(g[4][6]).toBe('2027-01-03');
     expect(g.every((w) => w.length === 7)).toBe(true);
   });
+});
+
+describe('isDateKey', () => {
+  it('tanggal valid', () => expect(isDateKey('2026-12-13')).toBe(true));
+  it('29 Februari tahun kabisat', () => expect(isDateKey('2028-02-29')).toBe(true));
+  it('tanggal yang tidak ada', () => expect(isDateKey('2026-02-30')).toBe(false));
+  it('format lain', () => expect(isDateKey('13-12-2026')).toBe(false));
+  it('bulan 13 tidak melempar error', () => expect(isDateKey('2026-13-01')).toBe(false));
+  it('bukan string', () => expect(isDateKey(undefined)).toBe(false));
 });

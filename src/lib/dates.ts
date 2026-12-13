@@ -81,3 +81,10 @@ export function monthGrid(month: string): string[][] {
   }
   return weeks;
 }
+
+/** Validasi "YYYY-MM-DD" yang benar-benar ada di kalender (tolak 2026-02-30). */
+export function isDateKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = parseUtc(value);
+  return !Number.isNaN(d.getTime()) && formatUtc(d) === value;
+}
