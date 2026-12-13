@@ -1,4 +1,4 @@
-import { todayJakarta, monthKey, monthBounds } from '@/lib/dates';
+import { todayJakarta, monthKey, monthBounds, addDays, isoWeekday, startOfWeek, monthGrid } from '@/lib/dates';
 
 it('00.30 WIB sudah hari berikutnya', () =>
   expect(todayJakarta(new Date('2026-12-13T17:30:00Z'))).toBe('2026-12-14'));
@@ -7,3 +7,19 @@ it('23.59 WIB masih hari yang sama', () =>
 it('monthKey', () => expect(monthKey('2026-12-31')).toBe('2026-12'));
 it('monthBounds Desember', () =>
   expect(monthBounds('2026-12')).toEqual({ start: '2026-12-01', endExclusive: '2027-01-01' }));
+
+describe('aritmetika tanggal', () => {
+  it('addDays melewati pergantian tahun', () => expect(addDays('2026-12-31', 1)).toBe('2027-01-01'));
+  it('addDays mundur ke akhir Februari', () => expect(addDays('2026-03-01', -1)).toBe('2026-02-28'));
+  it('isoWeekday Senin = 1', () => expect(isoWeekday('2026-09-07')).toBe(1));
+  it('isoWeekday Minggu = 7', () => expect(isoWeekday('2026-12-13')).toBe(7));
+  it('startOfWeek dari Minggu → Senin sebelumnya', () => expect(startOfWeek('2026-12-13')).toBe('2026-12-07'));
+  it('startOfWeek dari Senin → hari itu sendiri', () => expect(startOfWeek('2026-12-07')).toBe('2026-12-07'));
+  it('monthGrid Desember 2026: 5 minggu Senin–Minggu', () => {
+    const g = monthGrid('2026-12');
+    expect(g).toHaveLength(5);
+    expect(g[0][0]).toBe('2026-11-30');
+    expect(g[4][6]).toBe('2027-01-03');
+    expect(g.every((w) => w.length === 7)).toBe(true);
+  });
+});

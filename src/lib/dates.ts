@@ -43,3 +43,41 @@ export function shiftMonth(month: string, delta: number): string {
 export function isMonthKey(value: unknown): value is string {
   return typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 }
+
+// ===== Aritmetika tanggal "YYYY-MM-DD" =====
+// Selalu lewat UTC supaya tidak terpengaruh zona waktu mesin.
+
+function parseUtc(date: string): Date {
+  return new Date(`${date}T00:00:00Z`);
+}
+
+function formatUtc(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+/** addDays("2026-12-31", 1) → "2027-01-01". */
+export function addDays(date: string, n: number): string {
+  const d = parseUtc(date);
+  d.setUTCDate(d.getUTCDate() + n);
+  return formatUtc(d);
+}
+
+/** Hari ISO: 1 = Senin … 7 = Minggu. */
+export function isoWeekday(date: string): number {
+  return parseUtc(date).getUTCDay() || 7;
+}
+
+/** Senin di minggu yang memuat `date`. */
+export function startOfWeek(date: string): string {
+  return addDays(date, 1 - isoWeekday(date));
+}
+
+/** Minggu-minggu (Senin–Minggu) yang menutupi bulan "YYYY-MM". */
+export function monthGrid(month: string): string[][] {
+  const { start, endExclusive } = monthBounds(month);
+  const weeks: string[][] = [];
+  for (let monday = startOfWeek(start); monday < endExclusive; monday = addDays(monday, 7)) {
+    weeks.push(Array.from({ length: 7 }, (_, i) => addDays(monday, i)));
+  }
+  return weeks;
+}
