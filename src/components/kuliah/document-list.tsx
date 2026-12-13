@@ -24,7 +24,8 @@ import { STORAGE_BUCKET, documentPath, formatBytes, validateDocumentFile } from 
 import type { CourseDocumentRow } from '@/lib/kuliah/types';
 import { createBrowserClient } from '@/lib/supabase/client';
 
-type Doc = CourseDocumentRow & { url: string; downloadUrl: string };
+/** url/downloadUrl null kalau tautan tidak bisa dibuat (misalnya objeknya hilang). */
+type Doc = CourseDocumentRow & { url: string | null; downloadUrl: string | null };
 
 const linkClass =
   'inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-primary-ink hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none';
@@ -43,14 +44,20 @@ function DocumentItem({ doc }: { doc: Doc }) {
         </div>
       </div>
       <div className="flex flex-wrap justify-end gap-1">
-        <a href={doc.url} target="_blank" rel="noopener noreferrer" className={linkClass}>
-          <ExternalLink aria-hidden="true" className="size-4" />
-          Buka
-        </a>
-        <a href={doc.downloadUrl} className={linkClass}>
-          <Download aria-hidden="true" className="size-4" />
-          Unduh
-        </a>
+        {doc.url && doc.downloadUrl ? (
+          <>
+            <a href={doc.url} target="_blank" rel="noopener noreferrer" className={linkClass}>
+              <ExternalLink aria-hidden="true" className="size-4" />
+              Buka
+            </a>
+            <a href={doc.downloadUrl} className={linkClass}>
+              <Download aria-hidden="true" className="size-4" />
+              Unduh
+            </a>
+          </>
+        ) : (
+          <span className="inline-flex h-9 items-center px-2.5 text-sm text-destructive">File tidak ditemukan</span>
+        )}
         <AlertDialog>
           <AlertDialogTrigger render={<Button type="button" variant="ghost" size="sm" className="text-destructive" />}>
             <Trash2 aria-hidden="true" />

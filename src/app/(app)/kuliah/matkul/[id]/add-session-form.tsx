@@ -28,17 +28,22 @@ export function AddSessionForm({
       className="grid grid-cols-2 gap-3 sm:grid-cols-[5rem_1fr_1fr_1fr]"
       onSubmit={(e) => {
         e.preventDefault();
-        run(async () => {
-          const result = await createManualSession(courseId, {
-            number: Number(v.number),
-            occursOn: v.occursOn,
-            startTime: v.startTime,
-            endTime: v.endTime,
-            location: v.location,
-          });
-          if (result.ok) router.push(`/kuliah/sesi/${result.id}`);
-          return result;
-        });
+        const number = Number(v.number);
+        run(
+          async () => {
+            const result = await createManualSession(courseId, {
+              number,
+              occursOn: v.occursOn,
+              startTime: v.startTime,
+              endTime: v.endTime,
+              location: v.location,
+            });
+            if (result.ok) router.push(`/kuliah/sesi/${result.id}`);
+            return result;
+          },
+          // Nomor berikutnya, supaya kembali ke halaman ini tidak membuat sesi dengan nomor yang sama.
+          () => set({ number: String(number + 1) }),
+        );
       }}
     >
       <div className="space-y-1.5">

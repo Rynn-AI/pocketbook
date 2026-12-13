@@ -32,11 +32,14 @@ export function CourseForm({
   submitLabel,
   onSubmit,
   onDone,
+  resetOnDone = false,
 }: {
   initial: CourseValues;
   submitLabel: string;
   onSubmit: (input: CourseValues) => Promise<ActionResult>;
   onDone?: () => void;
+  /** Kosongkan form setelah berhasil (form tambah), supaya kembali ke halaman ini tidak membuat duplikat. */
+  resetOnDone?: boolean;
 }) {
   const id = useId();
   const [values, setValues] = useState(initial);
@@ -48,7 +51,13 @@ export function CourseForm({
       className="grid gap-4 sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
-        run(() => onSubmit(values), onDone);
+        run(
+          () => onSubmit(values),
+          () => {
+            if (resetOnDone) setValues(initial);
+            onDone?.();
+          },
+        );
       }}
     >
       <div className="space-y-1.5 sm:col-span-2">
@@ -114,6 +123,7 @@ export function AddCourseForm({ usedColors }: { usedColors: string[] }) {
     <CourseForm
       initial={{ name: '', code: '', lecturer: '', color }}
       submitLabel="Tambah mata kuliah"
+      resetOnDone
       onSubmit={async (input) => {
         const result = await createCourse(input);
         if (result.ok) router.push(`/kuliah/matkul/${result.id}?tab=jadwal`);

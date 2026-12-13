@@ -9,7 +9,7 @@ import { StorageMeter } from '@/components/kuliah/storage-meter';
 import { PageHeader, SectionHeading } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { saveSchedules } from '@/lib/kuliah/actions';
-import { getCourse, getStorageUsage, getUserId, type DocumentWithUrls } from '@/lib/kuliah/queries';
+import { getCourse, getCourseDocuments, getStorageUsage, getUserId } from '@/lib/kuliah/queries';
 import { nextSessionNumber } from '@/lib/kuliah/sessions';
 import { storageStatus } from '@/lib/kuliah/storage';
 import { formatSessionDate, formatTimeRange, normalizeTime } from '@/lib/kuliah/time';
@@ -89,14 +89,8 @@ function SessionRow({
   );
 }
 
-async function DocumentsTab({
-  courseId,
-  documents,
-}: {
-  courseId: string;
-  documents: DocumentWithUrls[];
-}) {
-  const [userId, usedBytes] = await Promise.all([getUserId(), getStorageUsage()]);
+async function DocumentsTab({ courseId }: { courseId: string }) {
+  const [userId, usedBytes, documents] = await Promise.all([getUserId(), getStorageUsage(), getCourseDocuments(courseId)]);
   const storage = storageStatus(usedBytes);
   return (
     <div className="space-y-4">
@@ -186,7 +180,7 @@ async function CourseContent({ params, searchParams }: Pick<PageProps<'/kuliah/m
         <ScheduleEditor initial={schedules} onSave={saveSchedules.bind(null, course.id)} />
       )}
 
-      {tab === 'dokumen' && <DocumentsTab courseId={course.id} documents={data.documents} />}
+      {tab === 'dokumen' && <DocumentsTab courseId={course.id} />}
 
       {tab === 'info' && (
         <div className="surface p-4">

@@ -27,7 +27,8 @@ const DOCUMENT_COLUMNS = 'id, course_id, title, file_name, mime_type, storage_pa
 
 export type SemesterWithBreaks = SemesterRow & { breaks: SemesterBreakRow[] };
 export type SessionWithCourse = ClassSessionRow & { course: Pick<CourseRow, 'id' | 'name' | 'color'> };
-export type DocumentWithUrls = CourseDocumentRow & { url: string; downloadUrl: string };
+/** url/downloadUrl null kalau tautan gagal dibuat; dokumen tetap tampil supaya bisa dihapus. */
+export type DocumentWithUrls = CourseDocumentRow & { url: string | null; downloadUrl: string | null };
 export type PhotoWithUrl = SessionPhotoRow & { url: string };
 
 function fail(what: string, error: unknown): never {
@@ -79,13 +80,12 @@ export async function getCourses(semesterId: string): Promise<CourseRow[]> {
   return data;
 }
 
-/** Satu mata kuliah: jadwal, semua sesi, jumlah foto per sesi, dan dokumen (dengan signed URL). */
+/** Satu mata kuliah: jadwal, semua sesi, dan jumlah foto per sesi. Dokumen lewat getCourseDocuments. */
 export async function getCourse(id: string): Promise<{
   course: CourseRow;
   schedules: ScheduleRow[];
   sessions: ClassSessionRow[];
   photoCounts: Record<string, number>;
-  documents: DocumentWithUrls[];
 } | null> {
   if (!isUuid(id)) return null;
   const supabase = await createClient();
@@ -93,14 +93,12 @@ export async function getCourse(id: string): Promise<{
   if (course.error) fail('mata kuliah', course.error);
   if (!course.data) return null;
 
-  const [schedules, sessions, documents] = await Promise.all([
+  const [schedules, sessions] = await Promise.all([
     supabase.from('course_schedules').select(SCHEDULE_COLUMNS).eq('course_id', id).order('weekday').order('start_time'),
     supabase.from('class_sessions').select(SESSION_COLUMNS).eq('course_id', id).order('occurs_on').order('start_time'),
-    supabase.from('course_documents').select(DOCUMENT_COLUMNS).eq('course_id', id).order('created_at', { ascending: false }),
   ]);
   if (schedules.error) fail('jadwal', schedules.error);
   if (sessions.error) fail('sesi', sessions.error);
-  if (documents.error) fail('dokumen', documents.error);
 
   const photoCounts: Record<string, number> = {};
   const sessionIds = sessions.data.map((s) => s.id);
@@ -110,26 +108,39 @@ export async function getCourse(id: string): Promise<{
     for (const p of photos.data) photoCounts[p.session_id] = (photoCounts[p.session_id] ?? 0) + 1;
   }
 
-  const bucket = supabase.storage.from(STORAGE_BUCKET);
-  const docs = await Promise.all(
-    documents.data.map(async (d) => {
-      const [view, download] = await Promise.all([
-        bucket.createSignedUrl(d.storage_path, SIGNED_URL_SECONDS),
-        bucket.createSignedUrl(d.storage_path, SIGNED_URL_SECONDS, { download: d.file_name }),
-      ]);
-      if (view.error) fail('tautan dokumen', view.error);
-      if (download.error) fail('tautan dokumen', download.error);
-      return { ...d, url: view.data.signedUrl, downloadUrl: download.data.signedUrl };
-    }),
-  );
-
   return {
     course: course.data,
     schedules: schedules.data,
     sessions: sessions.data.map(toSessionRow),
     photoCounts,
-    documents: docs,
   };
+}
+
+/**
+ * Dokumen satu mata kuliah dengan signed URL (buka + unduh dengan nama aslinya).
+ * Hanya dipanggil di tab Dokumen. Tautan yang gagal dibuat menjadi null, bukan error halaman.
+ */
+export async function getCourseDocuments(courseId: string): Promise<DocumentWithUrls[]> {
+  if (!isUuid(courseId)) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('course_documents')
+    .select(DOCUMENT_COLUMNS)
+    .eq('course_id', courseId)
+    .order('created_at', { ascending: false });
+  if (error) fail('dokumen', error);
+
+  const bucket = supabase.storage.from(STORAGE_BUCKET);
+  return Promise.all(
+    data.map(async (d) => {
+      const [view, download] = await Promise.all([
+        bucket.createSignedUrl(d.storage_path, SIGNED_URL_SECONDS),
+        bucket.createSignedUrl(d.storage_path, SIGNED_URL_SECONDS, { download: d.file_name }),
+      ]);
+      if (view.error || download.error) console.error('Gagal membuat tautan dokumen', d.id, view.error ?? download.error);
+      return { ...d, url: view.data?.signedUrl ?? null, downloadUrl: download.data?.signedUrl ?? null };
+    }),
+  );
 }
 
 /** Sesi dari `from` s.d. `to` (inklusif) di semua mata kuliah, urut tanggal lalu jam. */

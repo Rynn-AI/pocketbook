@@ -1,7 +1,7 @@
 'use client';
 
 import { Ban, RotateCcw } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { NotesEditor } from '@/components/kuliah/notes-editor';
 import { AUTOSAVE_LABEL, useAutosave } from '@/components/kuliah/use-autosave';
@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAction } from '@/components/use-action';
-import { saveSessionContent, setSessionCancelled, updateSession } from '@/lib/kuliah/actions';
+import type { ActionResult } from '@/lib/action-result';
+import { refreshAfterContentSave, saveSessionContent, setSessionCancelled, updateSession } from '@/lib/kuliah/actions';
 import { normalizeTime } from '@/lib/kuliah/time';
 import type { ClassSessionRow } from '@/lib/kuliah/types';
 import { cn } from '@/lib/utils';
@@ -31,11 +32,43 @@ export function SessionContent({
   const [topic, setTopic] = useState(initialTopic);
   const topicRef = useRef(initialTopic);
   const notesRef = useRef(initialNotes);
+  const savedSinceRefresh = useRef(false);
+  const lastSave = useRef<Promise<unknown>>(Promise.resolve());
 
-  const topicSave = useAutosave(topic, (t: string) => saveSessionContent(sessionId, { topic: t, notes: notesRef.current }));
+  /** Catat setiap simpan supaya penyegaran menunggu simpan yang sedang berjalan. */
+  const track = useCallback((p: Promise<ActionResult>) => {
+    const tracked = p.then((r) => {
+      if (r.ok) savedSinceRefresh.current = true;
+      return r;
+    });
+    lastSave.current = tracked.catch(() => undefined);
+    return tracked;
+  }, []);
+
+  /** Setelah ada yang tersimpan: segarkan sekali saat pengguna pergi (blur keluar area / halaman ditutup). */
+  const refreshIfSaved = useCallback(() => {
+    // Microtask: biarkan flush milik autosave (blur/cleanup anak) memulai simpannya dulu.
+    queueMicrotask(() => {
+      void lastSave.current.then(() => {
+        if (!savedSinceRefresh.current) return;
+        savedSinceRefresh.current = false;
+        void refreshAfterContentSave();
+      });
+    });
+  }, []);
+
+  useEffect(() => () => refreshIfSaved(), [refreshIfSaved]);
+
+  const topicSave = useAutosave(topic, (t: string) => track(saveSessionContent(sessionId, { topic: t, notes: notesRef.current })));
 
   return (
-    <div className="space-y-6">
+    <div
+      className="space-y-6"
+      onBlur={(e) => {
+        // Pindah antara topik dan catatan bukan "pergi".
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) refreshIfSaved();
+      }}
+    >
       <div className="space-y-1.5">
         <Label htmlFor={`${id}-topic`}>Topik / materi</Label>
         <Input
@@ -61,7 +94,7 @@ export function SessionContent({
         initial={initialNotes}
         onSave={(notes) => {
           notesRef.current = notes;
-          return saveSessionContent(sessionId, { topic: topicRef.current, notes });
+          return track(saveSessionContent(sessionId, { topic: topicRef.current, notes }));
         }}
       />
     </div>

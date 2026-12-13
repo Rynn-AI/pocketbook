@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DocumentList } from '@/components/kuliah/document-list';
+import type { DocumentWithUrls } from '@/lib/kuliah/queries';
 import { MAX_DOCUMENT_BYTES } from '@/lib/kuliah/storage';
 
 const upload = vi.fn();
@@ -14,13 +15,13 @@ vi.mock('@/lib/kuliah/actions', () => ({
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
-const doc = {
+const doc: DocumentWithUrls = {
   id: 'd1', course_id: 'c1', title: 'Proposal kelompok', file_name: 'proposal final.pdf', mime_type: 'application/pdf',
   storage_path: 'u1/dokumen/c1/x-proposal-final.pdf', size_bytes: 1536, created_at: '2026-12-13T00:00:00Z',
   url: 'https://example.test/view', downloadUrl: 'https://example.test/download',
 };
 
-function setup(documents = [doc]) {
+function setup(documents: DocumentWithUrls[] = [doc]) {
   render(<DocumentList userId="u1" courseId="c1" documents={documents} storageFull={false} />);
   return userEvent.setup();
 }
@@ -57,4 +58,13 @@ it('daftar menampilkan judul, nama file, ukuran, dan tautan buka/unduh', () => {
   expect(screen.getByText(/proposal final\.pdf · 1,5 KB/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Buka/ })).toHaveAttribute('href', doc.url);
   expect(screen.getByRole('link', { name: /Unduh/ })).toHaveAttribute('href', doc.downloadUrl);
+});
+
+it('dokumen yang tautannya gagal dibuat tetap tampil dan bisa dihapus', () => {
+  setup([{ ...doc, url: null, downloadUrl: null }]);
+  expect(screen.getByText('Proposal kelompok')).toBeInTheDocument();
+  expect(screen.getByText('File tidak ditemukan')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /Buka/ })).toBeNull();
+  expect(screen.queryByRole('link', { name: /Unduh/ })).toBeNull();
+  expect(screen.getByRole('button', { name: /Hapus/ })).toBeInTheDocument();
 });

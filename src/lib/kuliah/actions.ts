@@ -1,7 +1,7 @@
 'use server';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { revalidatePath } from 'next/cache';
+import { refresh, revalidatePath } from 'next/cache';
 import type { ZodType } from 'zod';
 import type { ActionResult } from '@/lib/action-result';
 import { todayJakarta } from '@/lib/dates';
@@ -424,6 +424,16 @@ export async function saveSessionContent(id: string, input: unknown): Promise<Ac
   if (error) return dbError('saveSessionContent', error);
   if (data.length === 0) return { ok: false, error: NOT_FOUND };
   return { ok: true };
+}
+
+/**
+ * Dipanggil sekali saat pengguna meninggalkan area topik/catatan setelah ada yang tersimpan.
+ * Membuang halaman yang disimpan untuk back/forward, supaya halaman sesi yang dibuka lagi tidak
+ * memakai isi lama (lalu menimpa catatan baru saat diketik). Tidak dipanggil di setiap autosave
+ * karena me-render ulang halaman sesi (dan menandatangani ulang URL foto).
+ */
+export async function refreshAfterContentSave(): Promise<void> {
+  refresh();
 }
 
 // ===== File =====
