@@ -8,3 +8,20 @@ export function formatRupiah(amount: number): string {
   const sign = amount < 0 ? '-' : '';
   return `${sign}Rp ${groupThousands(Math.abs(Math.trunc(amount)))}`;
 }
+
+const PLAIN_DIGITS = /^\d+$/;
+// Ribuan dengan pemisah yang konsisten: 15.000, 2.500.000, 15,000.
+const GROUPED = /^\d{1,3}([.,])\d{3}(?:\1\d{3})*$/;
+
+/**
+ * Membaca nominal yang diketik orang Indonesia.
+ * "15.000", "Rp 15.000", "rp15.000", "15,000" → 15000.
+ * Desimal, negatif, nol, singkatan ("15rb"), dan pengelompokan salah → null.
+ */
+export function parseRupiahInput(input: string): number | null {
+  const s = input.trim().replace(/^rp\s*/i, '');
+  if (!PLAIN_DIGITS.test(s) && !GROUPED.test(s)) return null;
+  const n = Number(s.replace(/[.,]/g, ''));
+  if (!Number.isSafeInteger(n) || n <= 0) return null;
+  return n;
+}
