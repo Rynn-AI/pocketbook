@@ -172,7 +172,7 @@ Semester (nama, tanggal mulai–selesai)
 ### 5.6 Navigasi
 - Di HP ada header berisi logo Pocketbook (menuju Beranda) di kiri dan ikon **Pengaturan** di kanan, serta bilah bawah dengan menu: **Beranda** · **Kuliah** · **+** (catat cepat) · **Uang**. Beranda adalah halaman pertama setelah login (sapaan + ringkasan Kuliah dan Uang); lihat `2026-12-14-pocketbook-beranda-design.md`.
 - Di laptop, menu yang sama tampil sebagai sidebar dengan logo di atas dan **Pengaturan** di bagian paling bawah; lihat `2026-12-14-pocketbook-header-design.md`.
-- Pindah menu Beranda · Kuliah · Catat · Uang menggeser isi halaman sesuai urutan menu; tombol + setengah menyembul dan lingkaran hijaunya melebar menutup layar sebelum Catat tampil; lihat `2026-12-14-pocketbook-animasi-menu-design.md`.
+- Pindah menu Beranda · Kuliah · Catat · Uang menggeser isi halaman sesuai urutan menu; menu aktif ditandai gundukan putih yang meluncur ke menu yang diketuk; tombol + rata di bilah dan lingkaran hijaunya melebar menutup layar sebelum Catat tampil; lihat `2026-12-14-pocketbook-animasi-menu-design.md`.
 
 ### 5.7 Repo dan portofolio
 - Nama aplikasi dan repo: **Pocketbook** (`pocketbook`). Nama aplikasinya berbahasa Inggris, tetapi tampilan di dalamnya tetap berbahasa Indonesia.
