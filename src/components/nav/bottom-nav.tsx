@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 import { cn } from '@/lib/utils';
+import { CatatButton } from './catat-button';
 import { NAV_ITEMS, isActive, tabTransition } from './nav-items';
 import { NavIcon } from './nav-icon';
 
@@ -18,16 +19,16 @@ function BottomNavView({ pathname }: { pathname: string | null }) {
           const active = pathname !== null && isActive(pathname, item.href);
           if (item.primary) {
             return (
-              <li key={item.href} className="flex justify-center">
-                {/* Tombol utama (hijau sage): mencatat transaksi. */}
-                <Link
+              <li key={item.href} className="relative self-stretch">
+                {/* Tombol utama (hijau sage): setengah menyembul, pusatnya tepat di tepi atas bilah. */}
+                <CatatButton
                   href={item.href}
-                  aria-label={item.label}
-                  aria-current={active ? 'page' : undefined}
-                  className="-mt-8 grid size-15 place-items-center rounded-full bg-primary text-primary-foreground shadow-[inset_0_0_0_3px_rgb(0_0_0/0.08),inset_0_-6px_10px_rgb(0_0_0/0.1),0_10px_24px_-8px_rgb(111_138_63/0.6)] ring-[6px] ring-background transition-transform outline-none active:scale-95 focus-visible:ring-ring/60"
+                  label={item.label}
+                  pathname={pathname}
+                  className="absolute top-0 left-1/2 grid size-15 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_14px_-4px_rgb(77_106_43/0.45)] ring-[3px] ring-card transition-transform outline-none active:scale-95 focus-visible:ring-ring/60"
                 >
                   <NavIcon href={item.href} className="size-7" strokeWidth={2.6} />
-                </Link>
+                </CatatButton>
               </li>
             );
           }
