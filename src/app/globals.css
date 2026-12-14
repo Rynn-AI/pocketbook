@@ -45,6 +45,9 @@
   --color-income: var(--income);
   --color-expense: var(--expense);
   --color-transfer: var(--transfer);
+  /* Pita hijau tua (header HP + sapaan Beranda). */
+  --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted: var(--hero-muted);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -103,6 +106,11 @@
   --sidebar-accent-foreground: #3a2f28;
   --sidebar-border: #e0d4b9;
   --sidebar-ring: #6f8a3f;
+  /* Pita: hijau tua logo -> zaitun. Teks kertas ~5.1:1, teks redup ~4.6:1 di ujung tergelap. */
+  --hero-from: #107669;
+  --hero-to: #4d6a2b;
+  --hero-foreground: #fbf7ec;
+  --hero-muted: #e6eedb;
 }
 
 @layer base {
@@ -127,6 +135,14 @@
   border-radius: 1.5rem;
   border: 1px solid var(--border);
   background-color: color-mix(in oklab, var(--card) 85%, transparent);
+}
+
+/* Pita gradasi hijau tua. Mendatar (90deg) supaya header dan sapaan Beranda yang
+   ditumpuk dengan lebar sama menyambung tanpa garis. */
+@utility hero-band {
+  background-color: var(--hero-from);
+  background-image: linear-gradient(90deg, var(--hero-from), var(--hero-to));
+  color: var(--hero-foreground);
 }
 
 @layer utilities {

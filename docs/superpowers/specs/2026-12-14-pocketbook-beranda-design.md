@@ -36,6 +36,7 @@ Uang                                Lihat semua
   - kalau belum ada dompet, tampil ajakan menambah dompet
   - tautan "Lihat semua" menuju `/uang`
 - **Menu jadi lima:** Beranda · Kuliah · + · Uang · Pengaturan, di bilah bawah HP dan di sidebar laptop. Tombol + tetap di tengah. Ini mengganti urutan di spec §5.6.
+  - *Diganti oleh `2026-12-14-pocketbook-header-design.md`:* menu jadi empat (Beranda · Kuliah · + · Uang), + tidak lagi di tengah, dan Pengaturan pindah ke header HP serta bagian bawah sidebar. Sapaan Beranda kini ada di pita gradasi hijau tua.
 
 ## Tujuan, bukan tujuan, anti-tujuan
 - Tujuan: ringkasan sekilas yang cepat terbuka dan tidak perlu di-scroll jauh di HP.

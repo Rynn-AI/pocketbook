@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { HomeHero } from '@/components/home/home-hero';
 import { KuliahSummary } from '@/components/home/kuliah-summary';
 import { MoneySummary } from '@/components/home/money-summary';
 import { lookupsFrom } from '@/components/money/tx-item';
@@ -43,12 +44,7 @@ async function HomeContent() {
 
   return (
     <section className="space-y-9">
-      <header className="deal-in">
-        <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-[-0.02em] md:text-[2rem]">
-          {greeting(hour, account.nickname)}
-        </h1>
-        <p className="mt-1 text-muted-foreground">{formatLongDate(today)}</p>
-      </header>
+      <HomeHero title={greeting(hour, account.nickname)} date={formatLongDate(today)} />
       <KuliahSummary hasSemester={active !== null} day={day} />
       <MoneySummary
         hasWallets={wallets.length > 0}

@@ -40,3 +40,11 @@ Untuk bilah bawah, pemilik memilih **Beranda · Kuliah · + · Uang** (semua men
 
 ## Diserahkan ke pembangun
 Ukuran logo dan jarak header, asal selaras dengan gaya krem + sage yang ada. Tata letak bagian bawah sidebar juga diserahkan.
+
+## Pembaruan: pita gradasi hijau tua
+Setelah header jadi, pemilik minta header dan sapaan Beranda diberi gradasi. Dari tiga contoh (hijau tua warna logo, sage lembut ke krem, sage ke kuning), pemilik memilih **hijau tua**.
+- Gradasi `#107669` (hijau tua logo) ke `#4d6a2b` (zaitun), mendatar. Teks `#fbf7ec`, teks redup `#e6eedb`; kontras minimal 4,6:1.
+- HP: header jadi pita dari tepi ke tepi, mulai dari atas layar, sudut bawah membulat. Di Beranda sapaan dan tanggal ikut di dalam pita yang sama, menyambung tanpa garis. Di halaman lain pitanya hanya setinggi header.
+- Laptop: header tetap tersembunyi; sapaan Beranda tampil sebagai kartu bergradasi.
+- Logo di atas pita diberi garis tipis krem agar ubinnya tidak menyatu dengan hijau.
+- Warna bilah status/tema PWA (`THEME_COLOR`) tidak diubah.
