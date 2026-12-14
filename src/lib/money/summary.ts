@@ -34,3 +34,11 @@ export function monthlySummary(txs: TxRow[], month: string): MonthlySummary {
 
   return { income, expense, byCategory };
 }
+
+/**
+ * Transaksi terbaru untuk daftar ringkas (input sudah terurut terbaru dulu).
+ * Baris biaya admin transfer (anak dari transfer) tidak ditampilkan sendiri.
+ */
+export function recentTransactions(txs: TxRow[], limit: number): TxRow[] {
+  return txs.filter((t) => t.parent_transfer_id === null).slice(0, limit);
+}

@@ -11,7 +11,7 @@ import { todayJakartaNow } from '@/lib/today';
 import { computeTotals, computeWalletBalances } from '@/lib/money/balances';
 import { formatRupiah } from '@/lib/money/format';
 import { getAllTransactions, getCategories, getWalletData } from '@/lib/money/queries';
-import { monthlySummary } from '@/lib/money/summary';
+import { monthlySummary, recentTransactions } from '@/lib/money/summary';
 
 export const metadata: Metadata = { title: 'Uang · Pocketbook' };
 
@@ -36,7 +36,7 @@ async function UangContent() {
   const totals = computeTotals(groups, wallets, computeWalletBalances(wallets, txs));
   const thisMonth = monthKey(await todayJakartaNow());
   const { income, expense } = monthlySummary(txs, thisMonth);
-  const recent = txs.filter((t) => t.parent_transfer_id === null).slice(0, 5);
+  const recent = recentTransactions(txs, 5);
   const lookups = lookupsFrom(wallets, categories);
   const shownGroups = totals.groups.filter((g) => g.wallets.length > 0);
   const colorOf = new Map(wallets.map((w) => [w.id, w.color]));

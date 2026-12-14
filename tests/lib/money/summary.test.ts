@@ -1,4 +1,4 @@
-import { monthlySummary } from '@/lib/money/summary';
+import { monthlySummary, recentTransactions } from '@/lib/money/summary';
 import { tx } from './helpers';
 
 it('ringkasan Desember: transfer dan bulan lain tidak ikut', () => {
@@ -19,4 +19,9 @@ it('ringkasan Desember: transfer dan bulan lain tidak ikut', () => {
     { categoryId: 'c1', total: 15000 },
     { categoryId: 'admin', total: 2500 },
   ]);
+});
+
+it('recentTransactions membuang baris biaya admin dan membatasi jumlah', () => {
+  const list = [tx({ id: 'a' }), tx({ id: 'fee', parent_transfer_id: 'a' }), tx({ id: 'b' }), tx({ id: 'c' }), tx({ id: 'd' })];
+  expect(recentTransactions(list, 3).map((t) => t.id)).toEqual(['a', 'b', 'c']);
 });
