@@ -1,4 +1,4 @@
-import { formatRupiah, parseBalanceInput, parseRupiahInput } from '@/lib/money/format';
+import { formatRupiah, formatShortRupiah, parseBalanceInput, parseRupiahInput } from '@/lib/money/format';
 
 describe('parseBalanceInput (saldo awal: boleh 0 dan negatif)', () => {
   it.each([
@@ -22,4 +22,15 @@ describe('parseRupiahInput', () => {
 
   it.each(['', '0', 'abc', '-5000', '12.5', '1.50.000', '15rb'])('tolak %s', (s) =>
     expect(parseRupiahInput(s)).toBeNull());
+});
+
+describe('formatShortRupiah (label tombol favorit)', () => {
+  it.each([
+    [15000, '15rb'],
+    [1500, '1,5rb'],
+    [2500000, '2,5jt'],
+    [1250000, '1,25jt'],
+    [10000000, '10jt'],
+    [500, '500'],
+  ])('%i → %s', (n, s) => expect(formatShortRupiah(n)).toBe(s));
 });

@@ -4,7 +4,8 @@ import { Suspense } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { nowForRequest, todayJakartaNow } from '@/lib/today';
-import { createTransaction } from '@/lib/money/actions';
+import { createTransaction, deleteTransaction } from '@/lib/money/actions';
+import { pickFavorites } from '@/lib/money/favorites';
 import { pickQuickAddDefaults } from '@/lib/money/quick-add-defaults';
 import { getAllTransactions, getCategories, getWalletData } from '@/lib/money/queries';
 import { QuickAddForm } from './quick-add-form';
@@ -50,6 +51,7 @@ async function CatatContent() {
     expense: pickQuickAddDefaults(txs, 'expense', active, now),
     income: pickQuickAddDefaults(txs, 'income', active, now),
   };
+  const today = await todayJakartaNow();
 
   return (
     <section className="mx-auto max-w-lg">
@@ -59,7 +61,9 @@ async function CatatContent() {
         categories={categories}
         defaults={defaults}
         onSubmit={createTransaction}
-        today={await todayJakartaNow()}
+        favorites={pickFavorites(txs, today, active)}
+        onUndo={deleteTransaction}
+        today={today}
       />
     </section>
   );

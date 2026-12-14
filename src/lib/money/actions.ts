@@ -22,7 +22,7 @@ function parse<T>(schema: ZodType<T>, input: unknown): Parsed<T> {
   return r.success ? { ok: true, data: r.data } : { ok: false, error: r.error.issues[0]?.message ?? 'Input tidak valid' };
 }
 
-function dbError(context: string, error: unknown): ActionResult {
+function dbError(context: string, error: unknown): { ok: false; error: string } {
   console.error(`[actions] ${context}`, error);
   return { ok: false, error: SAVE_FAILED };
 }
@@ -48,18 +48,23 @@ async function adminFeeCategoryId(supabase: NonNullable<Awaited<ReturnType<typeo
 
 // ===== Transaksi =====
 
-export async function createTransaction(input: unknown): Promise<ActionResult> {
+/** Hasil membuat transaksi: `id` baris utama, untuk tombol Batalkan di catat cepat. */
+export type CreatedResult = { ok: true; id: string } | { ok: false; error: string };
+
+export async function createTransaction(input: unknown): Promise<CreatedResult> {
   const parsed = parse(transactionInputSchema, input);
   if (!parsed.ok) return parsed;
   const supabase = await authed();
   if (!supabase) return { ok: false, error: SESSION_EXPIRED };
 
+  let id: string;
   try {
     const feeCategory = parsed.data.kind === 'transfer' && parsed.data.fee ? await adminFeeCategoryId(supabase) : '';
     const { main, fee } = buildTransactionRows(parsed.data, feeCategory);
 
     const inserted = await supabase.from('transactions').insert(main).select('id').single();
     if (inserted.error) return dbError('createTransaction main', inserted.error);
+    id = inserted.data.id;
 
     if (fee) {
       const feeInsert = await supabase
@@ -74,7 +79,8 @@ export async function createTransaction(input: unknown): Promise<ActionResult> {
   } catch (error) {
     return dbError('createTransaction', error);
   }
-  return done();
+  done();
+  return { ok: true, id };
 }
 
 export async function updateTransaction(id: string, input: unknown): Promise<ActionResult> {

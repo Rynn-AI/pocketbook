@@ -105,7 +105,8 @@ Ada tiga cara yang dipertimbangkan. Semuanya memakai satu database online bersam
 **Catat cepat** (wajib, kunci anti-sasaran)
 - Tombol "+" yang selalu terlihat di HP.
 - Urutan formnya: jumlah dulu dengan keyboard angka, lalu kategori, lalu dompet.
-- Dompet dan kategori yang terakhir dipakai sudah terpilih otomatis, dan tanggal default hari ini.
+- Dompet yang terakhir dipakai sudah terpilih otomatis; kategori mengikuti kebiasaan di jam itu (bila belum ada pola, yang terakhir dipakai); tanggal default hari ini.
+- Jajan yang dicatat minimal 3 kali dalam 60 hari muncul sebagai tombol sekali ketuk, dengan pilihan Batalkan; lihat `2026-12-14-pocketbook-putaran-1-design.md`.
 - Pengeluaran biasa harus bisa disimpan dalam beberapa ketukan.
 
 ```

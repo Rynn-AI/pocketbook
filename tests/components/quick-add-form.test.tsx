@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QuickAddForm } from '@/app/(app)/catat/quick-add-form';
 import type { ActionResult } from '@/lib/money/actions';
+import type { Favorite } from '@/lib/money/favorites';
 import type { CategoryRow, WalletRow } from '@/lib/money/types';
 
 const wallets: WalletRow[] = [
@@ -211,5 +212,98 @@ describe('QuickAddForm', () => {
     await user.click(screen.getByRole('button', { name: 'Simpan' }));
     expect(await screen.findByText('X')).toBeInTheDocument();
     expect(amountInput()).toHaveValue('15000');
+  });
+});
+
+describe('QuickAddForm jajan favorit', () => {
+  const favorites: Favorite[] = [
+    { key: 'k1', amount: 15000, walletId: 'w-cash', categoryId: 'c-makan', note: 'Kopi', count: 5 },
+    { key: 'k2', amount: 8000, walletId: 'w-bca', categoryId: 'c-transport', note: null, count: 3 },
+  ];
+
+  function setupFav() {
+    let resolve!: (r: { ok: true; id: string }) => void;
+    const onSubmit = vi.fn(() => new Promise<{ ok: true; id: string }>((r) => (resolve = r)));
+    const onUndo = vi.fn(async (): Promise<ActionResult> => ({ ok: true }));
+    const view = render(
+      <QuickAddForm
+        wallets={wallets}
+        categories={categories}
+        defaults={defaults}
+        onSubmit={onSubmit}
+        onUndo={onUndo}
+        favorites={favorites}
+        today={TODAY}
+      />,
+    );
+    const finish = async () => act(async () => resolve({ ok: true, id: 'tx-baru' }));
+    return { onSubmit, onUndo, finish, ...view };
+  }
+
+  it('tombol favorit: catatan (atau kategori) · nominal singkat · dompet', () => {
+    setupFav();
+    expect(screen.getByRole('button', { name: 'Kopi · 15rb · Cash' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Transport · 8rb · BCA' })).toBeInTheDocument();
+  });
+
+  it('sekali ketuk langsung tersimpan untuk hari ini; ketukan kedua saat menyimpan diabaikan', async () => {
+    const { onSubmit, finish } = setupFav();
+    const kopi = screen.getByRole('button', { name: 'Kopi · 15rb · Cash' });
+    fireEvent.click(kopi);
+    fireEvent.click(kopi);
+    await finish();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: 'expense', amount: 15000, walletId: 'w-cash', categoryId: 'c-makan', occurredOn: TODAY, note: 'Kopi',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Transport · 8rb · BCA' }));
+    await finish();
+    expect(onSubmit).toHaveBeenLastCalledWith({
+      kind: 'expense', amount: 8000, walletId: 'w-bca', categoryId: 'c-transport', occurredOn: TODAY,
+    });
+  });
+
+  it('Batalkan menghapus transaksi yang baru tersimpan', async () => {
+    const { onUndo, finish } = setupFav();
+    fireEvent.click(screen.getByRole('button', { name: 'Kopi · 15rb · Cash' }));
+    await finish();
+    expect(screen.getByRole('status')).toHaveTextContent('Tersimpan');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Batalkan' })));
+    expect(onUndo).toHaveBeenCalledWith('tx-baru');
+    expect(screen.getByRole('status')).toHaveTextContent('Dibatalkan');
+  });
+
+  it('Batalkan hilang setelah 6 detik', async () => {
+    vi.useFakeTimers();
+    try {
+      const { finish } = setupFav();
+      fireEvent.click(screen.getByRole('button', { name: 'Kopi · 15rb · Cash' }));
+      await finish();
+      act(() => vi.advanceTimersByTime(5900));
+      expect(screen.getByRole('button', { name: 'Batalkan' })).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(200));
+      expect(screen.queryByRole('button', { name: 'Batalkan' })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('tidak tampil di tab Pemasukan dan di mode ubah', () => {
+    const { unmount } = setupFav();
+    fireEvent.click(screen.getByRole('button', { name: 'Pemasukan' }));
+    expect(screen.queryByRole('button', { name: /Kopi/ })).toBeNull();
+    unmount();
+    render(
+      <QuickAddForm
+        wallets={wallets}
+        categories={categories}
+        defaults={defaults}
+        onSubmit={vi.fn()}
+        favorites={favorites}
+        today={TODAY}
+        initial={{ kind: 'expense', amount: 25000, walletId: 'w-bca', categoryId: 'c-transport', occurredOn: '2026-12-01' }}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /Kopi/ })).toBeNull();
   });
 });

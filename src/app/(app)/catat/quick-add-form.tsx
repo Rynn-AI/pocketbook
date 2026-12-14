@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ActionResult } from '@/lib/money/actions';
-import { formatAmountField, parseRupiahInput } from '@/lib/money/format';
+import type { Favorite } from '@/lib/money/favorites';
+import { formatAmountField, formatShortRupiah, parseRupiahInput } from '@/lib/money/format';
 import type { TransactionInput } from '@/lib/money/schemas';
 import type { CategoryRow, TxKind, WalletRow } from '@/lib/money/types';
 import { cn } from '@/lib/utils';
@@ -27,6 +28,10 @@ const KIND_ACTIVE: Record<TxKind, string> = {
   income: 'bg-income/15 text-income',
   transfer: 'bg-transfer/15 text-transfer',
 };
+// Berapa lama "Tersimpan · Batalkan" dan "Dibatalkan" tampil setelah tombol favorit diketuk.
+const UNDO_MS = 6000;
+const UNDONE_MS = 3000;
+
 const KIND_UNDERLINE: Record<TxKind, string> = {
   expense: 'focus-within:border-expense',
   income: 'focus-within:border-income',
@@ -38,7 +43,12 @@ export interface QuickAddFormProps {
   wallets: WalletRow[];
   categories: CategoryRow[];
   defaults: Defaults;
-  onSubmit: (input: TransactionInput) => Promise<ActionResult>;
+  /** `id` (bila ada) dipakai tombol Batalkan setelah favorit diketuk. */
+  onSubmit: (input: TransactionInput) => Promise<ActionResult & { id?: string }>;
+  /** Jajan yang sering dicatat (catat cepat, tab Pengeluaran): sekali ketuk langsung tersimpan. */
+  favorites?: Favorite[];
+  /** Hapus transaksi yang baru tersimpan lewat favorit. */
+  onUndo?: (id: string) => Promise<ActionResult>;
   /** Hari ini di WIB, dihitung di server lewat todayJakarta(). */
   today: string;
   /** Mode edit: nilai awal form. */
@@ -58,6 +68,8 @@ export function QuickAddForm({
   today,
   initial,
   submitLabel = 'Simpan',
+  favorites = [],
+  onUndo,
 }: QuickAddFormProps) {
   const [kind, setKind] = useState<TxKind>(initial?.kind ?? 'expense');
   const [amount, setAmount] = useState(initial ? formatAmountField(initial.amount) : '');
@@ -82,6 +94,11 @@ export function QuickAddForm({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
+  // Hasil ketukan favorit terakhir: label, id untuk Batalkan, dan apakah sudah dibatalkan.
+  const [quick, setQuick] = useState<{ label: string; id: string | null; undone: boolean } | null>(null);
+  const [undoing, setUndoing] = useState(false);
+  const quickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const amountRef = useRef<HTMLInputElement>(null);
   const submitting = useRef(false);
 
@@ -96,8 +113,63 @@ export function QuickAddForm({
     return () => {
       setPickedDate(null);
       setSaved(false);
+      setQuick(null);
+      if (quickTimer.current) clearTimeout(quickTimer.current);
     };
   }, [initial]);
+
+  function showQuick(next: { label: string; id: string | null; undone: boolean }, ms: number) {
+    if (quickTimer.current) clearTimeout(quickTimer.current);
+    setQuick(next);
+    quickTimer.current = setTimeout(() => setQuick(null), ms);
+  }
+
+  function favoriteLabel(f: Favorite): string {
+    const name = f.note ?? categories.find((c) => c.id === f.categoryId)?.name ?? 'Jajan';
+    const wallet = wallets.find((w) => w.id === f.walletId)?.name;
+    return [name, formatShortRupiah(f.amount), wallet].filter(Boolean).join(' · ');
+  }
+
+  /** Favorit: simpan pengeluaran itu untuk hari ini tanpa mengisi form. */
+  async function quickSave(f: Favorite) {
+    if (submitting.current) return;
+    submitting.current = true;
+    setPending(true);
+    setError(null);
+    setSaved(false);
+    const input: TransactionInput = {
+      kind: 'expense',
+      amount: f.amount,
+      walletId: f.walletId,
+      categoryId: f.categoryId,
+      occurredOn: today,
+      ...(f.note ? { note: f.note } : {}),
+    };
+    try {
+      const result = await onSubmit(input);
+      if (result.ok) showQuick({ label: favoriteLabel(f), id: result.id ?? null, undone: false }, UNDO_MS);
+      else setError(result.error);
+    } catch {
+      setError('Gagal menyimpan, coba lagi.');
+    } finally {
+      submitting.current = false;
+      setPending(false);
+    }
+  }
+
+  async function undoQuick() {
+    if (!quick?.id || !onUndo || undoing) return;
+    setUndoing(true);
+    try {
+      const result = await onUndo(quick.id);
+      if (result.ok) showQuick({ ...quick, undone: true }, UNDONE_MS);
+      else setError(result.error);
+    } catch {
+      setError('Gagal membatalkan, coba lagi.');
+    } finally {
+      setUndoing(false);
+    }
+  }
 
   const kindCategories = useMemo(
     () =>
@@ -199,6 +271,53 @@ export function QuickAddForm({
           </button>
         ))}
       </div>
+
+      {!initial && kind === 'expense' && favorites.length > 0 && (
+        <div className="space-y-2.5">
+          <p id="qa-favorites" className="text-sm font-medium text-muted-foreground">
+            Sering dicatat
+          </p>
+          <div role="group" aria-labelledby="qa-favorites" className="flex flex-wrap gap-2">
+            {favorites.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                disabled={pending}
+                onClick={() => void quickSave(f)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-medium transition-[background-color,scale] outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] disabled:opacity-60"
+              >
+                <CategoryGlyph
+                  name={categories.find((c) => c.id === f.categoryId)?.name}
+                  kind="expense"
+                  className="size-4 text-muted-foreground"
+                />
+                {favoriteLabel(f)}
+              </button>
+            ))}
+          </div>
+          {quick && (
+            <p
+              role="status"
+              className={cn(
+                'inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-sm font-semibold animate-in fade-in zoom-in-95 motion-reduce:animate-none',
+                quick.undone ? 'bg-foreground/8 text-muted-foreground' : 'bg-income/12 text-income',
+              )}
+            >
+              {quick.undone ? 'Dibatalkan' : `Tersimpan: ${quick.label}`}
+              {!quick.undone && quick.id && onUndo && (
+                <button
+                  type="button"
+                  disabled={undoing}
+                  onClick={() => void undoQuick()}
+                  className="rounded-full px-1 underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+                >
+                  Batalkan
+                </button>
+              )}
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="space-y-1">
         <Label htmlFor="qa-amount" className="text-muted-foreground">
