@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 
 export type SignInState = { error: string | null };
 
-/** Login email + password. Berhasil → /uang. */
+/** Login email + password. Berhasil → Beranda (/). */
 export async function signIn(formData: FormData): Promise<SignInState> {
   const email = String(formData.get('email') ?? '').trim();
   const password = String(formData.get('password') ?? '');
@@ -15,7 +15,7 @@ export async function signIn(formData: FormData): Promise<SignInState> {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: 'Email atau kata sandi salah.' };
 
-  redirect('/uang');
+  redirect('/');
 }
 
 export async function signOut(): Promise<void> {

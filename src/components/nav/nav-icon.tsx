@@ -1,6 +1,7 @@
-import { BookOpen, Plus, Settings, Wallet, type LucideIcon } from 'lucide-react';
+import { BookOpen, House, Plus, Settings, Wallet, type LucideIcon } from 'lucide-react';
 
 const ICONS: Record<string, LucideIcon> = {
+  '/': House,
   '/kuliah': BookOpen,
   '/uang': Wallet,
   '/catat': Plus,

@@ -36,7 +36,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     return redirectKeepingCookies(request, response, '/login');
   }
   if (isLoggedIn && pathname === '/login') {
-    return redirectKeepingCookies(request, response, '/uang');
+    return redirectKeepingCookies(request, response, '/');
   }
   return response;
 }
