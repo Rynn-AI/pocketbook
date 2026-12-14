@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 import { cn } from '@/lib/utils';
-import { NAV_ITEMS, isActive } from './nav-items';
+import { NAV_ITEMS, isActive, tabTransition } from './nav-items';
 import { NavIcon } from './nav-icon';
 
 function BottomNavView({ pathname }: { pathname: string | null }) {
@@ -35,6 +35,7 @@ function BottomNavView({ pathname }: { pathname: string | null }) {
             <li key={item.href}>
               <Link
                 href={item.href}
+                transitionTypes={tabTransition(pathname, item.href)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative mx-auto flex h-14 w-full flex-col items-center justify-center gap-1 rounded-2xl text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',

@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 import { Brand } from '@/components/brand';
 import { cn } from '@/lib/utils';
-import { NAV_ITEMS, isActive } from './nav-items';
+import { NAV_ITEMS, isActive, tabTransition } from './nav-items';
 import { NavIcon } from './nav-icon';
 
 const itemClass = (active: boolean) =>
@@ -27,6 +27,7 @@ function SidebarView({ pathname }: { pathname: string | null }) {
               <li key={item.href} className={cn(item.primary && 'pb-3')}>
                 <Link
                   href={item.href}
+                  transitionTypes={tabTransition(pathname, item.href)}
                   aria-current={active ? 'page' : undefined}
                   className={
                     item.primary

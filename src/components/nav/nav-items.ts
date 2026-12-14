@@ -17,3 +17,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
 export function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/**
+ * Arah animasi saat pindah menu (lihat (app)/template.tsx): geser maju bila menu tujuan ada di
+ * kanan menu aktif, mundur bila di kiri. Tanpa arah bila belum ada menu aktif (mis. Pengaturan)
+ * atau tujuannya menu yang sama.
+ */
+export function tabTransition(pathname: string | null, href: string): string[] | undefined {
+  if (pathname === null) return undefined;
+  const from = NAV_ITEMS.findIndex((item) => isActive(pathname, item.href));
+  const to = NAV_ITEMS.findIndex((item) => item.href === href);
+  if (from < 0 || to < 0 || from === to) return undefined;
+  return [to > from ? 'nav-forward' : 'nav-back'];
+}
