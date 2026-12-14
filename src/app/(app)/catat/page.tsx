@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
-import { todayJakartaNow } from '@/lib/today';
+import { nowForRequest, todayJakartaNow } from '@/lib/today';
 import { createTransaction } from '@/lib/money/actions';
 import { pickQuickAddDefaults } from '@/lib/money/quick-add-defaults';
 import { getAllTransactions, getCategories, getWalletData } from '@/lib/money/queries';
@@ -44,9 +44,11 @@ async function CatatContent() {
     );
   }
 
+  // Kategori mengikuti kebiasaan di jam sekarang (WIB), dompet dari transaksi terakhir.
+  const now = await nowForRequest();
   const defaults = {
-    expense: pickQuickAddDefaults(txs, 'expense', active),
-    income: pickQuickAddDefaults(txs, 'income', active),
+    expense: pickQuickAddDefaults(txs, 'expense', active, now),
+    income: pickQuickAddDefaults(txs, 'income', active, now),
   };
 
   return (

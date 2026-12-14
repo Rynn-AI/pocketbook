@@ -11,6 +11,12 @@ export async function todayJakartaNow(): Promise<string> {
   return todayJakarta();
 }
 
+/** Waktu sekarang untuk server component, dihitung per request seperti todayJakartaNow. */
+export async function nowForRequest(): Promise<Date> {
+  await io();
+  return new Date();
+}
+
 /** Jam sekarang (WIB, 0–23) untuk server component; dihitung per request seperti todayJakartaNow. */
 export async function jakartaHourNow(): Promise<number> {
   await io();

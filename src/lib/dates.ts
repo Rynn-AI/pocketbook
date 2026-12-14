@@ -24,6 +24,20 @@ export function jakartaHour(now: Date): number {
   return Number(jakartaHourFormat.format(now));
 }
 
+const jakartaTimeFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: APP_TIME_ZONE,
+  hour: 'numeric',
+  minute: 'numeric',
+  hourCycle: 'h23',
+});
+
+/** Menit dalam hari di WIB, 0–1439 (12.30 WIB → 750). */
+export function jakartaMinutes(date: Date): number {
+  const parts = jakartaTimeFormat.formatToParts(date);
+  const value = (type: 'hour' | 'minute') => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return value('hour') * 60 + value('minute');
+}
+
 /** "2026-12-31" → "2026-12". */
 export function monthKey(date: string): string {
   return date.slice(0, 7);
