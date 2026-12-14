@@ -44,7 +44,8 @@ function Bump({ column, hidden, children }: { column: number; hidden: boolean; c
       className={cn(
         'absolute top-0 left-0 w-1/4 translate-x-[calc(var(--nav-bump)*100%)] transition-[translate,opacity]',
         GLIDE,
-        hidden && 'opacity-0',
+        // Tersembunyi (Pengaturan, sebelum pathname diketahui): jangan menelan ketukan pada isi halaman.
+        hidden && 'pointer-events-none opacity-0',
       )}
       style={{ '--nav-bump': column } as React.CSSProperties}
     >
@@ -55,7 +56,7 @@ function Bump({ column, hidden, children }: { column: number; hidden: boolean; c
 
 function BottomNavView({ pathname }: { pathname: string | null }) {
   const { selected, column, onClick } = useBump(pathname);
-  // Lingkaran 56px yang pusatnya 8px di atas tepi bilah; bagian di dalam bilah dipotong supaya warna
+  // Lingkaran 56px yang menonjol ±20px di atas tepi bilah; bagian di dalam bilah dipotong supaya warna
   // bilah yang tembus pandang tetap sama, dan lengkungnya menyambung ke garis tepi atas bilah.
   const bump = 'absolute -top-5 left-1/2 size-14 -translate-x-1/2 rounded-full';
   return (
@@ -71,7 +72,7 @@ function BottomNavView({ pathname }: { pathname: string | null }) {
       */}
       <ul aria-hidden="true" className={cn(BAR, 'absolute inset-x-0 top-0 border border-transparent opacity-0')}>
         <Bump column={column} hidden={selected < 0}>
-          <span className={bump} />
+          <span className={cn(bump, '[clip-path:inset(0_0_36px_0)]')} />
         </Bump>
         {NAV_ITEMS.map((item) =>
           item.primary ? (

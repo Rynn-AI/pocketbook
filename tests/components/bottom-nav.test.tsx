@@ -61,8 +61,17 @@ describe('gundukan putih penanda menu', () => {
     bumps().forEach((b) => {
       expect(b).toHaveAttribute('aria-hidden', 'true');
       expect(b).not.toHaveClass('opacity-0');
+      expect(b).not.toHaveClass('pointer-events-none');
       expect(b).toHaveClass('motion-reduce:transition-none');
     });
+  });
+
+  it('lapisan tangkap hanya menangkap bagian gundukan di atas bilah, sama seperti yang terlihat', () => {
+    render(<BottomNav />);
+    const [ghost, bar] = bumps().map((b) => b.querySelector('span'));
+    // Bagian di dalam bilah dipotong; tanpanya, selama animasi gundukan menutupi tautan kolom yang dilewati.
+    expect(ghost).toHaveClass('[clip-path:inset(0_0_36px_0)]');
+    expect(bar).toHaveClass('[clip-path:inset(-8px_-8px_36px_-8px)]');
   });
 
   it('ikon menu aktif naik dan sedikit membesar; garis penanda lama hilang', () => {
@@ -105,14 +114,17 @@ describe('gundukan putih penanda menu', () => {
     nav.pathname = '/pengaturan';
     rerender(<BottomNav />);
     expect(column()).toEqual(['3', '3']);
-    bumps().forEach((b) => expect(b).toHaveClass('opacity-0'));
+    // Tak terlihat dan tak menelan ketukan pada isi halaman di bawahnya.
+    bumps().forEach((b) => expect(b).toHaveClass('opacity-0', 'pointer-events-none'));
   });
 
   it('tombol + rata di bilah dan baru naik saat Catat terbuka', () => {
     const { rerender } = render(<BottomNav />);
     const plus = screen.getByRole('link', { name: 'Catat' });
     expect(plus).toHaveClass('size-10');
-    expect(plus).not.toHaveClass('-translate-y-1/2', 'size-15', '-translate-y-4');
+    expect(plus).not.toHaveClass('-translate-y-1/2');
+    expect(plus).not.toHaveClass('size-15');
+    expect(plus).not.toHaveClass('-translate-y-4');
     nav.pathname = '/catat';
     rerender(<BottomNav />);
     expect(screen.getByRole('link', { name: 'Catat' })).toHaveClass('-translate-y-4');
