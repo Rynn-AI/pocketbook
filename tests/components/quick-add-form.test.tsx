@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Activity } from 'react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QuickAddForm } from '@/app/(app)/catat/quick-add-form';
 import type { ActionResult } from '@/lib/money/actions';
@@ -305,5 +306,137 @@ describe('QuickAddForm jajan favorit', () => {
       />,
     );
     expect(screen.queryByRole('button', { name: /Kopi/ })).toBeNull();
+  });
+});
+
+describe('QuickAddForm perbaikan review putaran 1', () => {
+  const kopi: Favorite = { key: 'k1', amount: 15000, walletId: 'w-cash', categoryId: 'c-makan', note: 'Kopi', count: 5 };
+  const ojek: Favorite = { key: 'k2', amount: 8000, walletId: 'w-bca', categoryId: 'c-transport', note: null, count: 3 };
+  type Created = { ok: true; id: string } | { ok: false; error: string };
+
+  function setupQueue(favorites: Favorite[] = [kopi, ojek]) {
+    const pending: ((r: Created) => void)[] = [];
+    const rejects: ((e: Error) => void)[] = [];
+    const onSubmit = vi.fn(
+      () =>
+        new Promise<Created>((res, rej) => {
+          pending.push(res);
+          rejects.push(rej);
+        }),
+    );
+    const onUndo = vi.fn(async (): Promise<ActionResult> => ({ ok: true }));
+    const props = { wallets, categories, defaults, onSubmit, onUndo, today: TODAY };
+    const view = render(<QuickAddForm {...props} favorites={favorites} />);
+    const settle = async (r: Created) => act(async () => pending.shift()!(r));
+    const fail = async () => act(async () => rejects.shift()!(new Error('offline')));
+    return { ...view, props, onSubmit, onUndo, settle, fail };
+  }
+  const favStatus = () => within(screen.getByRole('group', { name: 'Sering dicatat' }).parentElement!).getByRole('status');
+  const favButtons = () =>
+    within(screen.getByRole('group', { name: 'Sering dicatat' }))
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+
+  it('kategori ikut kebiasaan jam terbaru saat Catat dibuka lagi dari Activity', () => {
+    const props = { wallets, categories, onSubmit: vi.fn(), today: TODAY };
+    const atNoon = { ...defaults, expense: { walletId: 'w-cash', categoryId: 'c-makan' } };
+    const atNight = { ...defaults, expense: { walletId: 'w-cash', categoryId: 'c-transport' } };
+    const { rerender } = render(
+      <Activity mode="visible">
+        <QuickAddForm {...props} defaults={atNoon} />
+      </Activity>,
+    );
+    expect(screen.getByRole('button', { name: 'Makan & Minum' })).toHaveAttribute('aria-pressed', 'true');
+    rerender(
+      <Activity mode="hidden">
+        <QuickAddForm {...props} defaults={atNight} />
+      </Activity>,
+    );
+    rerender(
+      <Activity mode="visible">
+        <QuickAddForm {...props} defaults={atNight} />
+      </Activity>,
+    );
+    expect(screen.getByRole('button', { name: 'Transport' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('kategori yang dipilih sendiri tetap dipakai selama halaman terbuka', () => {
+    const props = { wallets, categories, onSubmit: vi.fn(), today: TODAY };
+    const { rerender } = render(<QuickAddForm {...props} defaults={defaults} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Transport' }));
+    rerender(<QuickAddForm {...props} defaults={{ ...defaults, expense: { walletId: 'w-cash', categoryId: 'c-makan' } }} />);
+    expect(screen.getByRole('button', { name: 'Transport' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('simpan favorit gagal → pesan di dekat tombol favorit, "Tersimpan" lama hilang', async () => {
+    const { settle } = setupQueue();
+    fireEvent.click(screen.getByRole('button', { name: 'Kopi · 15rb · Cash' }));
+    await settle({ ok: true, id: 'tx-1' });
+    expect(favStatus()).toHaveTextContent('Tersimpan: Kopi');
+    fireEvent.click(screen.getByRole('button', { name: 'Transport · 8rb · BCA' }));
+    expect(favStatus()).not.toHaveTextContent('Tersimpan');
+    await settle({ ok: false, error: 'Gagal menyimpan, coba lagi.' });
+    expect(favStatus()).toHaveTextContent('Gagal menyimpan Transport');
+    expect(screen.queryByRole('button', { name: 'Batalkan' })).toBeNull();
+  });
+
+  it('simpan favorit melempar galat → pesan gagal di dekat tombol favorit', async () => {
+    const { fail } = setupQueue();
+    fireEvent.click(screen.getByRole('button', { name: 'Kopi · 15rb · Cash' }));
+    await fail();
+    expect(favStatus()).toHaveTextContent('Gagal menyimpan Kopi');
+  });
+
+  it('Batalkan hilang begitu favorit berikutnya diketuk, jadi tidak menghapus yang lama', async () => {
+    const { settle, onUndo } = setupQueue();
+    fireEvent.click(screen.getByRole('button', { name: 'Kopi · 15rb · Cash' }));
+    await settle({ ok: true, id: 'tx-kopi' });
+    fireEvent.click(screen.getByRole('button', { name: 'Transport · 8rb · BCA' }));
+    expect(screen.queryByRole('button', { name: 'Batalkan' })).toBeNull();
+    await settle({ ok: true, id: 'tx-ojek' });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Batalkan' })));
+    expect(onUndo).toHaveBeenCalledWith('tx-ojek');
+    expect(favStatus()).toHaveTextContent('Dibatalkan: Transport');
+  });
+
+  it('batal gagal → pesan di dekat tombol favorit', async () => {
+    const { settle, onUndo } = setupQueue();
+    onUndo.mockResolvedValueOnce({ ok: false, error: 'x' });
+    fireEvent.click(screen.getByRole('button', { name: 'Kopi · 15rb · Cash' }));
+    await settle({ ok: true, id: 'tx-kopi' });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Batalkan' })));
+    expect(favStatus()).toHaveTextContent('Gagal membatalkan Kopi');
+  });
+
+  it('wilayah status selalu ada (tanpa isi) supaya pembaca layar mengumumkan perubahannya', () => {
+    setupQueue();
+    expect(favStatus()).toBeEmptyDOMElement();
+  });
+
+  it('urutan tombol tidak berubah di bawah jari setelah mengetuk; dibuka lagi → urutan baru', async () => {
+    const { settle, rerender, props } = setupQueue();
+    fireEvent.click(screen.getByRole('button', { name: 'Kopi · 15rb · Cash' }));
+    await settle({ ok: true, id: 'tx-1' });
+    rerender(<QuickAddForm {...props} favorites={[{ ...ojek, count: 9 }, kopi]} />);
+    expect(favButtons()).toEqual(['Kopi · 15rb · Cash', 'Transport · 8rb · BCA']);
+    rerender(<QuickAddForm {...props} favorites={[ojek]} />); // Kopi turun di bawah 3 setelah dibatalkan
+    expect(favButtons()).toEqual(['Kopi · 15rb · Cash', 'Transport · 8rb · BCA']);
+    rerender(
+      <Activity mode="hidden">
+        <QuickAddForm {...props} favorites={[ojek]} />
+      </Activity>,
+    );
+    rerender(
+      <Activity mode="visible">
+        <QuickAddForm {...props} favorites={[ojek]} />
+      </Activity>,
+    );
+    expect(favButtons()).toEqual(['Transport · 8rb · BCA']);
+  });
+
+  it('dua favorit yang labelnya sama dibedakan dengan nama kategori', () => {
+    setupQueue([kopi, { ...kopi, key: 'k3', categoryId: 'c-transport' }]);
+    expect(screen.getByRole('button', { name: 'Kopi (Makan & Minum) · 15rb · Cash' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kopi (Transport) · 15rb · Cash' })).toBeInTheDocument();
   });
 });

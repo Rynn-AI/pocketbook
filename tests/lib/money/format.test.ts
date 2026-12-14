@@ -32,5 +32,11 @@ describe('formatShortRupiah (label tombol favorit)', () => {
     [1250000, '1,25jt'],
     [10000000, '10jt'],
     [500, '500'],
+    [12750, '12,75rb'],
+    [999950, '999,95rb'],
+    // Tidak bisa disingkat tanpa membulatkan → tulis lengkap.
+    [12753, '12.753'],
+    [99999, '99.999'],
+    [1255000, '1.255.000'],
   ])('%i → %s', (n, s) => expect(formatShortRupiah(n)).toBe(s));
 });

@@ -14,13 +14,16 @@ export function formatRupiah(amount: number): string {
   return `${sign}Rp ${groupThousands(Math.abs(Math.trunc(amount)))}`;
 }
 
-/** Nominal singkat untuk label: 15000 → "15rb", 1500 → "1,5rb", 1250000 → "1,25jt". */
+/**
+ * Nominal singkat untuk label: 15000 → "15rb", 12750 → "12,75rb", 1250000 → "1,25jt".
+ * Hanya bila tepat dengan paling banyak 2 angka di belakang koma; selain itu ditulis
+ * lengkap (12753 → "12.753"), karena label ini dipakai untuk menyimpan uang sekali ketuk.
+ */
 export function formatShortRupiah(amount: number): string {
   const n = Math.abs(Math.trunc(amount));
-  const short = (v: number, digits: number) => String(Number(v.toFixed(digits))).replace('.', ',');
-  // 999.950 ke atas dibulatkan ke juta, supaya tidak tertulis "1000rb".
-  if (n >= 999_950) return `${short(n / 1_000_000, 2)}jt`;
-  if (n >= 1000) return `${short(n / 1000, 1)}rb`;
+  const short = (v: number) => String(v).replace('.', ',');
+  if (n >= 1_000_000) return n % 10_000 === 0 ? `${short(n / 1_000_000)}jt` : groupThousands(n);
+  if (n >= 1000) return n % 10 === 0 ? `${short(n / 1000)}rb` : groupThousands(n);
   return String(n);
 }
 

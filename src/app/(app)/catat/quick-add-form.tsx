@@ -28,10 +28,6 @@ const KIND_ACTIVE: Record<TxKind, string> = {
   income: 'bg-income/15 text-income',
   transfer: 'bg-transfer/15 text-transfer',
 };
-// Berapa lama "Tersimpan · Batalkan" dan "Dibatalkan" tampil setelah tombol favorit diketuk.
-const UNDO_MS = 6000;
-const UNDONE_MS = 3000;
-
 const KIND_UNDERLINE: Record<TxKind, string> = {
   expense: 'focus-within:border-expense',
   income: 'focus-within:border-income',
@@ -56,6 +52,22 @@ export interface QuickAddFormProps {
   submitLabel?: string;
 }
 
+// Berapa lama "Tersimpan · Batalkan" dan "Dibatalkan" tampil setelah tombol favorit diketuk.
+const UNDO_MS = 6000;
+const UNDONE_MS = 3000;
+
+/** Hasil ketukan favorit terakhir, tampil di samping judul "Sering dicatat". */
+type QuickStatus =
+  | { state: 'saved'; name: string; id: string | null }
+  | { state: 'undone'; name: string }
+  | { state: 'error'; text: string };
+
+const QUICK_TONE: Record<QuickStatus['state'], string> = {
+  saved: 'bg-income/12 text-income',
+  undone: 'bg-foreground/8 text-muted-foreground',
+  error: 'bg-destructive/10 text-destructive',
+};
+
 function otherWallet(wallets: WalletRow[], not: string | null): string {
   return wallets.find((w) => w.id !== not)?.id ?? '';
 }
@@ -73,9 +85,12 @@ export function QuickAddForm({
 }: QuickAddFormProps) {
   const [kind, setKind] = useState<TxKind>(initial?.kind ?? 'expense');
   const [amount, setAmount] = useState(initial ? formatAmountField(initial.amount) : '');
-  const [categoryId, setCategoryId] = useState<string | null>(
-    initial ? (initial.kind === 'transfer' ? defaults.expense.categoryId : initial.categoryId) : defaults.expense.categoryId,
+  // null = ikut `defaults` terbaru dari server (kebiasaan di jam ini), seperti pickedDate: tidak basi
+  // kalau Catat disimpan (Activity) lalu dibuka lagi berjam-jam kemudian.
+  const [pickedCategory, setPickedCategory] = useState<string | null>(
+    initial && initial.kind !== 'transfer' ? initial.categoryId : null,
   );
+  const categoryId = pickedCategory ?? defaults[kind === 'income' ? 'income' : 'expense'].categoryId;
   const [walletId, setWalletId] = useState(
     initial?.walletId ?? defaults.expense.walletId ?? wallets[0]?.id ?? '',
   );
@@ -94,10 +109,12 @@ export function QuickAddForm({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  // Hasil ketukan favorit terakhir: label, id untuk Batalkan, dan apakah sudah dibatalkan.
-  const [quick, setQuick] = useState<{ label: string; id: string | null; undone: boolean } | null>(null);
+  const [quick, setQuick] = useState<QuickStatus | null>(null);
   const [undoing, setUndoing] = useState(false);
   const quickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Urutan tombol favorit dibekukan setelah ketukan pertama, supaya hitungan baru dari server
+  // (setelah simpan/batal) tidak menggeser tombol di bawah jari. Dilepas saat halaman ditinggal.
+  const [frozen, setFrozen] = useState<Favorite[] | null>(null);
 
   const amountRef = useRef<HTMLInputElement>(null);
   const submitting = useRef(false);
@@ -112,31 +129,54 @@ export function QuickAddForm({
     if (initial) return;
     return () => {
       setPickedDate(null);
+      setPickedCategory(null);
       setSaved(false);
       setQuick(null);
+      setFrozen(null);
       if (quickTimer.current) clearTimeout(quickTimer.current);
     };
   }, [initial]);
 
-  function showQuick(next: { label: string; id: string | null; undone: boolean }, ms: number) {
+  /** Tampilkan hasil favorit; tanpa `ms` tetap tampil sampai ketukan berikutnya (untuk pesan gagal). */
+  function showQuick(next: QuickStatus | null, ms?: number) {
     if (quickTimer.current) clearTimeout(quickTimer.current);
+    quickTimer.current = null;
     setQuick(next);
-    quickTimer.current = setTimeout(() => setQuick(null), ms);
+    if (next && ms) quickTimer.current = setTimeout(() => setQuick(null), ms);
   }
 
-  function favoriteLabel(f: Favorite): string {
-    const name = f.note ?? categories.find((c) => c.id === f.categoryId)?.name ?? 'Jajan';
-    const wallet = wallets.find((w) => w.id === f.walletId)?.name;
-    return [name, formatShortRupiah(f.amount), wallet].filter(Boolean).join(' · ');
-  }
+  const favoriteItems = useMemo(() => {
+    const shown = frozen
+      ? [
+          ...frozen.map((f) => favorites.find((x) => x.key === f.key) ?? f),
+          ...favorites.filter((f) => !frozen.some((x) => x.key === f.key)),
+        ]
+      : favorites;
+    const categoryName = (f: Favorite) => categories.find((c) => c.id === f.categoryId)?.name;
+    const labelOf = (name: string, f: Favorite) =>
+      [name, formatShortRupiah(f.amount), wallets.find((w) => w.id === f.walletId)?.name].filter(Boolean).join(' · ');
+    const base = shown.map((f) => {
+      const name = f.note ?? categoryName(f) ?? 'Jajan';
+      return { f, name, label: labelOf(name, f) };
+    });
+    // Label kembar (catatan, nominal, dan dompet sama, kategori beda) → tambahkan nama kategori.
+    return base.map((item) => {
+      if (base.filter((o) => o.label === item.label).length < 2) return item;
+      const name = `${item.name} (${categoryName(item.f) ?? 'Jajan'})`;
+      return { ...item, name, label: labelOf(name, item.f) };
+    });
+  }, [frozen, favorites, categories, wallets]);
 
   /** Favorit: simpan pengeluaran itu untuk hari ini tanpa mengisi form. */
-  async function quickSave(f: Favorite) {
+  async function quickSave(f: Favorite, name: string) {
     if (submitting.current) return;
     submitting.current = true;
     setPending(true);
     setError(null);
     setSaved(false);
+    // Hasil ketukan sebelumnya (dan tombol Batalkan-nya) hilang begitu ketukan baru dimulai.
+    showQuick(null);
+    if (!frozen) setFrozen(favoriteItems.map((item) => item.f));
     const input: TransactionInput = {
       kind: 'expense',
       amount: f.amount,
@@ -147,10 +187,10 @@ export function QuickAddForm({
     };
     try {
       const result = await onSubmit(input);
-      if (result.ok) showQuick({ label: favoriteLabel(f), id: result.id ?? null, undone: false }, UNDO_MS);
-      else setError(result.error);
+      if (result.ok) showQuick({ state: 'saved', name, id: result.id ?? null }, UNDO_MS);
+      else showQuick({ state: 'error', text: `Gagal menyimpan ${name}, coba lagi.` });
     } catch {
-      setError('Gagal menyimpan, coba lagi.');
+      showQuick({ state: 'error', text: `Gagal menyimpan ${name}, coba lagi.` });
     } finally {
       submitting.current = false;
       setPending(false);
@@ -158,14 +198,15 @@ export function QuickAddForm({
   }
 
   async function undoQuick() {
-    if (!quick?.id || !onUndo || undoing) return;
+    if (quick?.state !== 'saved' || !quick.id || !onUndo || undoing) return;
+    const { name, id } = quick;
     setUndoing(true);
     try {
-      const result = await onUndo(quick.id);
-      if (result.ok) showQuick({ ...quick, undone: true }, UNDONE_MS);
-      else setError(result.error);
+      const result = await onUndo(id);
+      if (result.ok) showQuick({ state: 'undone', name }, UNDONE_MS);
+      else showQuick({ state: 'error', text: `Gagal membatalkan ${name}, coba lagi.` });
     } catch {
-      setError('Gagal membatalkan, coba lagi.');
+      showQuick({ state: 'error', text: `Gagal membatalkan ${name}, coba lagi.` });
     } finally {
       setUndoing(false);
     }
@@ -187,7 +228,7 @@ export function QuickAddForm({
     if (next === 'transfer') {
       if (toWalletId === walletId || !toWalletId) setToWalletId(otherWallet(wallets, walletId));
     } else {
-      setCategoryId(defaults[next].categoryId);
+      setPickedCategory(null);
       if (defaults[next].walletId) setWalletId(defaults[next].walletId);
     }
     amountRef.current?.focus();
@@ -239,6 +280,8 @@ export function QuickAddForm({
           setNote('');
           setFee('');
           setPickedDate(null);
+          // "Pilihan tetap" untuk transaksi berikutnya, walau default dari server berganti.
+          if (kind !== 'transfer') setPickedCategory(categoryId);
           setSaved(true);
           amountRef.current?.focus();
         }
@@ -272,50 +315,60 @@ export function QuickAddForm({
         ))}
       </div>
 
-      {!initial && kind === 'expense' && favorites.length > 0 && (
-        <div className="space-y-2.5">
-          <p id="qa-favorites" className="text-sm font-medium text-muted-foreground">
-            Sering dicatat
-          </p>
+      {!initial && kind === 'expense' && favoriteItems.length > 0 && (
+        <div className="space-y-2">
+          {/* Hasil ketukan tampil sebaris dengan judul: tinggi tetap, form di bawahnya tidak bergeser. */}
+          <div className="flex h-9 items-center justify-between gap-3">
+            <p id="qa-favorites" className="shrink-0 text-sm font-medium text-muted-foreground">
+              Sering dicatat
+            </p>
+            <div role="status" className="flex min-w-0 justify-end">
+              {quick && (
+                <span
+                  className={cn(
+                    'inline-flex h-9 min-w-0 items-center overflow-hidden rounded-full text-sm font-semibold animate-in fade-in zoom-in-95 motion-reduce:animate-none',
+                    QUICK_TONE[quick.state],
+                  )}
+                >
+                  <span className="truncate px-3.5">
+                    {quick.state === 'saved'
+                      ? `Tersimpan: ${quick.name}`
+                      : quick.state === 'undone'
+                        ? `Dibatalkan: ${quick.name}`
+                        : quick.text}
+                  </span>
+                  {quick.state === 'saved' && quick.id && onUndo && (
+                    <button
+                      type="button"
+                      disabled={undoing}
+                      onClick={() => void undoQuick()}
+                      className="h-full shrink-0 border-l border-income/25 px-3.5 underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset disabled:opacity-60"
+                    >
+                      Batalkan
+                    </button>
+                  )}
+                </span>
+              )}
+            </div>
+          </div>
           <div role="group" aria-labelledby="qa-favorites" className="flex flex-wrap gap-2">
-            {favorites.map((f) => (
+            {favoriteItems.map(({ f, name, label }) => (
               <button
                 key={f.key}
                 type="button"
                 disabled={pending}
-                onClick={() => void quickSave(f)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-medium transition-[background-color,scale] outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] disabled:opacity-60"
+                onClick={() => void quickSave(f, name)}
+                className="inline-flex h-10 max-w-full items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-medium transition-[background-color,scale] outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] disabled:opacity-60"
               >
                 <CategoryGlyph
                   name={categories.find((c) => c.id === f.categoryId)?.name}
                   kind="expense"
-                  className="size-4 text-muted-foreground"
+                  className="size-4 shrink-0 text-muted-foreground"
                 />
-                {favoriteLabel(f)}
+                <span className="truncate">{label}</span>
               </button>
             ))}
           </div>
-          {quick && (
-            <p
-              role="status"
-              className={cn(
-                'inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-sm font-semibold animate-in fade-in zoom-in-95 motion-reduce:animate-none',
-                quick.undone ? 'bg-foreground/8 text-muted-foreground' : 'bg-income/12 text-income',
-              )}
-            >
-              {quick.undone ? 'Dibatalkan' : `Tersimpan: ${quick.label}`}
-              {!quick.undone && quick.id && onUndo && (
-                <button
-                  type="button"
-                  disabled={undoing}
-                  onClick={() => void undoQuick()}
-                  className="rounded-full px-1 underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
-                >
-                  Batalkan
-                </button>
-              )}
-            </p>
-          )}
         </div>
       )}
 
@@ -357,7 +410,7 @@ export function QuickAddForm({
                   key={c.id}
                   type="button"
                   aria-pressed={picked}
-                  onClick={() => setCategoryId(c.id)}
+                  onClick={() => setPickedCategory(c.id)}
                   className={cn(
                     'inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                     picked
