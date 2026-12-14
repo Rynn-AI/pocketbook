@@ -9,12 +9,14 @@ const FADE_MS = 220;
 // Bila halaman tujuan tak kunjung tampil (lambat/luring), lingkaran tetap memudar.
 const GIVE_UP_MS = 4000;
 
-type Splash = { x: number; y: number; size: number; scale: number };
+/** `from`: pathname saat tombol ditekan; lingkaran memudar begitu pathname berubah dari situ. */
+type Splash = { x: number; y: number; size: number; scale: number; from: string | null };
 
 /**
  * Tombol + di bilah bawah HP. Saat ditekan, lingkaran hijau (warna tombol) melebar dari tombol
- * sampai menutup layar, lalu memudar begitu halaman tujuan tampil. Navigasinya tetap oleh <Link>,
- * jadi halaman Catat dimuat bersamaan di balik lingkaran.
+ * sampai menutup layar, lalu memudar begitu halaman berganti (biasanya ke Catat). Navigasinya
+ * tetap oleh <Link>, jadi halaman Catat dimuat bersamaan di balik lingkaran. Lingkaran tidak
+ * pernah tertinggal: batas waktu, dan animasi yang dibatalkan ikut menghapusnya.
  */
 export function CatatButton({
   href,
@@ -34,10 +36,11 @@ export function CatatButton({
   const [grown, setGrown] = useState(false);
   const circle = useRef<HTMLDivElement>(null);
   const fading = useRef(false);
-  const arrived = pathname === href;
+  const here = pathname === href;
+  const moved = splash !== null && pathname !== splash.from;
 
   function onClick(e: React.MouseEvent<HTMLAnchorElement>) {
-    if (splash || arrived || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (splash || here || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     if (typeof HTMLElement.prototype.animate !== 'function') return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -47,7 +50,7 @@ export function CatatButton({
     // Jari-jari sampai sudut layar terjauh, dengan sedikit lebihan.
     const far = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
     setGrown(false);
-    setSplash({ x, y, size, scale: (far * 2) / size + 0.2 });
+    setSplash({ x, y, size, scale: (far * 2) / size + 0.2, from: pathname });
   }
 
   // Tahap 1: melebar dari tombol.
@@ -61,12 +64,13 @@ export function CatatButton({
     });
     grow.finished.then(
       () => setGrown(true),
-      () => {},
+      // Dibatalkan (mis. tata letak disembunyikan saat dialihkan ke login): buang lingkarannya.
+      () => setSplash(null),
     );
     return () => grow.cancel();
   }, [splash]);
 
-  // Tahap 2: memudar setelah tujuan tampil (atau setelah batas waktu).
+  // Tahap 2: memudar setelah halaman berganti (atau setelah batas waktu).
   useEffect(() => {
     const el = circle.current;
     if (!splash || !grown || !el || fading.current) return;
@@ -79,20 +83,21 @@ export function CatatButton({
         },
         () => {
           fading.current = false;
+          setSplash(null);
         },
       );
     };
-    if (arrived) {
+    if (moved) {
       fade();
       return;
     }
     const timer = setTimeout(fade, GIVE_UP_MS);
     return () => clearTimeout(timer);
-  }, [splash, grown, arrived]);
+  }, [splash, grown, moved]);
 
   return (
     <>
-      <Link href={href} aria-label={label} aria-current={arrived ? 'page' : undefined} onClick={onClick} className={className}>
+      <Link href={href} aria-label={label} aria-current={here ? 'page' : undefined} onClick={onClick} className={className}>
         {children}
       </Link>
       {splash &&
@@ -101,7 +106,7 @@ export function CatatButton({
             ref={circle}
             data-catat-splash=""
             aria-hidden="true"
-            className="pointer-events-none fixed z-50 rounded-full bg-primary will-change-transform"
+            className="pointer-events-none fixed z-50 rounded-full bg-primary [view-transition-name:catat-splash]"
             style={{ left: splash.x - splash.size / 2, top: splash.y - splash.size / 2, width: splash.size, height: splash.size }}
           />,
           document.body,

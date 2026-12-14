@@ -162,8 +162,20 @@
 }
 /* Sisa halaman (root) berganti seketika: tanpa ini browser menambah pudar 0,25 detik di setiap
    navigasi dan setiap isi yang selesai dimuat, padahal yang diminta hanya geser saat pindah menu. */
+::view-transition-group(root),
 ::view-transition-old(root),
 ::view-transition-new(root) {
+  animation: none;
+}
+/* Lingkaran hijau tombol + (CatatButton) tetap di atas header dan bilah bawah saat Catat terbuka. */
+::view-transition-group(catat-splash) {
+  animation: none;
+  z-index: 200;
+}
+::view-transition-old(catat-splash) {
+  display: none;
+}
+::view-transition-new(catat-splash) {
   animation: none;
 }
 ::view-transition-group(app-header),

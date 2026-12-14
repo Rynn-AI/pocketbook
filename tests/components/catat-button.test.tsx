@@ -4,7 +4,7 @@ import { CatatButton } from '@/components/nav/catat-button';
 vi.mock('next/link', () => ({ default: (props: React.ComponentProps<'a'>) => <a {...props} /> }));
 
 // jsdom tidak punya Element.animate: tiruan ini mencatat keyframes dan selesai saat dipanggil finish().
-type FakeAnimation = { keyframes: Keyframe[]; finish: () => void };
+type FakeAnimation = { keyframes: Keyframe[]; finish: () => void; fail: () => void };
 let anims: FakeAnimation[] = [];
 // Navigasi diserahkan ke <Link>: catat apakah komponen mencegah klik, lalu cegah navigasi jsdom.
 let navPrevented: boolean | null = null;
@@ -18,10 +18,12 @@ beforeEach(() => {
   navPrevented = null;
   HTMLElement.prototype.animate = vi.fn((keyframes: Keyframe[]) => {
     let finish!: () => void;
-    const finished = new Promise<void>((resolve) => {
+    let fail!: () => void;
+    const finished = new Promise<void>((resolve, reject) => {
       finish = resolve;
+      fail = () => reject(new DOMException('dibatalkan', 'AbortError'));
     });
-    anims.push({ keyframes, finish });
+    anims.push({ keyframes, finish, fail });
     return { finished, cancel: vi.fn() } as unknown as Animation;
   }) as unknown as typeof HTMLElement.prototype.animate;
   document.addEventListener('click', stopNav);
@@ -51,6 +53,10 @@ it('lingkaran hijau melebar dari tombol, lalu memudar setelah Catat tampil', asy
   fireEvent.click(link());
   expect(navPrevented).toBe(false);
   expect(splash()).toHaveAttribute('aria-hidden', 'true');
+  // Bernama sendiri agar tergambar di atas header dan bilah bawah selama transisi halaman.
+  expect(splash()).toHaveClass('[view-transition-name:catat-splash]');
+  // will-change statis bisa mengunci resolusi lapisan, tepi lingkaran kabur saat diperbesar ±25x.
+  expect(splash()).not.toHaveClass('will-change-transform');
   expect(anims[0].keyframes.at(-1)?.transform).toMatch(/^scale\(/);
 
   await finish(0);
@@ -88,4 +94,23 @@ it('tanpa lingkaran untuk Ctrl+klik, klik saat sudah di Catat, dan "kurangi gera
   fireEvent.click(link());
   expect(splash()).toBeNull();
   expect(HTMLElement.prototype.animate).not.toHaveBeenCalled();
+});
+
+it('lingkaran memudar juga bila navigasi berakhir di halaman lain', async () => {
+  const { rerender } = render(button('/'));
+  fireEvent.click(link());
+  await finish(0);
+  rerender(button('/kuliah'));
+  expect(anims[1].keyframes.at(-1)?.opacity).toBe(0);
+  await finish(1);
+  expect(splash()).toBeNull();
+});
+
+it('lingkaran hilang bila animasinya dibatalkan (mis. tata letak disembunyikan saat sesi habis)', async () => {
+  render(button('/'));
+  fireEvent.click(link());
+  await act(async () => {
+    anims[0].fail();
+  });
+  expect(splash()).toBeNull();
 });
