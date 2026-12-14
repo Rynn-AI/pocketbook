@@ -6,8 +6,9 @@ import { PageHeader, SectionHeading } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { Button } from '@/components/ui/button';
 import { getStorageUsage } from '@/lib/kuliah/queries';
-import { createClient } from '@/lib/supabase/server';
+import { getAccount } from '@/lib/profile/queries';
 import { signOut } from '@/app/login/actions';
+import { NicknameForm } from './nickname-form';
 
 export const metadata: Metadata = { title: 'Pengaturan · Pocketbook' };
 
@@ -21,32 +22,36 @@ export default function PengaturanPage() {
 }
 
 async function PengaturanContent() {
-  const supabase = await createClient();
-  const [{ data }, usedBytes] = await Promise.all([supabase.auth.getUser(), getStorageUsage()]);
-  const email = data.user?.email ?? '-';
+  const [account, usedBytes] = await Promise.all([getAccount(), getStorageUsage()]);
+  const email = account.email ?? '-';
 
   return (
     <section>
       <PageHeader title="Pengaturan" />
       <section aria-labelledby="akun">
         <SectionHeading id="akun" title="Akun" />
-        <div className="surface flex flex-wrap items-center gap-4 p-4">
-          <span
-            aria-hidden="true"
-            className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/15 text-lg font-bold text-primary-ink uppercase"
-          >
-            {email.charAt(0)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-muted-foreground">Masuk sebagai</p>
-            <p className="truncate font-semibold">{email}</p>
+        <div className="surface divide-y">
+          <div className="flex flex-wrap items-center gap-4 p-4">
+            <span
+              aria-hidden="true"
+              className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/15 text-lg font-bold text-primary-ink uppercase"
+            >
+              {email.charAt(0)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-muted-foreground">Masuk sebagai</p>
+              <p className="truncate font-semibold">{email}</p>
+            </div>
+            <form action={signOut}>
+              <Button type="submit" variant="outline">
+                <LogOut aria-hidden="true" />
+                Keluar
+              </Button>
+            </form>
           </div>
-          <form action={signOut}>
-            <Button type="submit" variant="outline">
-              <LogOut aria-hidden="true" />
-              Keluar
-            </Button>
-          </form>
+          <div className="p-4">
+            <NicknameForm nickname={account.nickname} />
+          </div>
         </div>
       </section>
       <section aria-labelledby="penyimpanan" className="mt-8">
