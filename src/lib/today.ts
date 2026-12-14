@@ -1,6 +1,6 @@
 import 'server-only';
 import { io } from 'next/cache';
-import { todayJakarta } from './dates';
+import { jakartaHour, todayJakarta } from './dates';
 
 /**
  * "Hari ini" (WIB) untuk server component. `await io()` memberi tahu Next.js
@@ -9,4 +9,10 @@ import { todayJakarta } from './dates';
 export async function todayJakartaNow(): Promise<string> {
   await io();
   return todayJakarta();
+}
+
+/** Jam sekarang (WIB, 0–23) untuk server component; dihitung per request seperti todayJakartaNow. */
+export async function jakartaHourNow(): Promise<number> {
+  await io();
+  return jakartaHour(new Date());
 }

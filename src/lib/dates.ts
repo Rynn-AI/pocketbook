@@ -16,6 +16,14 @@ export function todayJakarta(now: Date = new Date()): string {
   return jakartaDate.format(now);
 }
 
+// h23: jam 0–23 (beberapa runtime memberi "24" untuk tengah malam dengan h24).
+const jakartaHourFormat = new Intl.DateTimeFormat('en-GB', { timeZone: APP_TIME_ZONE, hour: 'numeric', hourCycle: 'h23' });
+
+/** Jam sekarang di WIB, 0–23. */
+export function jakartaHour(now: Date): number {
+  return Number(jakartaHourFormat.format(now));
+}
+
 /** "2026-12-31" → "2026-12". */
 export function monthKey(date: string): string {
   return date.slice(0, 7);
