@@ -5,13 +5,12 @@ export interface NavItem {
   primary?: boolean;
 }
 
-/** Urutan menu sesuai spec §5.6: Beranda · Kuliah · + · Uang · Pengaturan (tombol + di tengah). */
+/** Urutan menu sesuai spec §5.6: Beranda · Kuliah · + · Uang. Pengaturan ada di header (HP) dan di bawah sidebar. */
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/', label: 'Beranda' },
   { href: '/kuliah', label: 'Kuliah' },
   { href: '/catat', label: 'Catat', primary: true },
   { href: '/uang', label: 'Uang' },
-  { href: '/pengaturan', label: 'Pengaturan' },
 ] as const;
 
 /** Menu aktif kalau pathname sama atau berada di bawahnya. */

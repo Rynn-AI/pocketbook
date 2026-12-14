@@ -13,7 +13,7 @@ function BottomNavView({ pathname }: { pathname: string | null }) {
       aria-label="Navigasi utama"
       className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 md:hidden"
     >
-      <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center rounded-[1.75rem] border border-border bg-card/85 shadow-[0_16px_36px_-16px_rgb(58_47_40/0.45)] backdrop-blur-xl">
+      <ul className="mx-auto grid h-16 max-w-md grid-cols-4 items-center rounded-[1.75rem] border border-border bg-card/85 shadow-[0_16px_36px_-16px_rgb(58_47_40/0.45)] backdrop-blur-xl">
         {NAV_ITEMS.map((item) => {
           const active = pathname !== null && isActive(pathname, item.href);
           if (item.primary) {

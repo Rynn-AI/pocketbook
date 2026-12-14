@@ -8,7 +8,14 @@ import { cn } from '@/lib/utils';
 import { NAV_ITEMS, isActive } from './nav-items';
 import { NavIcon } from './nav-icon';
 
+const itemClass = (active: boolean) =>
+  cn(
+    'flex h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+    active ? 'bg-sidebar-accent font-semibold text-foreground' : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground',
+  );
+
 function SidebarView({ pathname }: { pathname: string | null }) {
+  const settingsActive = pathname !== null && isActive(pathname, '/pengaturan');
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar/70 px-4 py-6 backdrop-blur md:flex">
       <Brand className="mb-8 px-2" />
@@ -21,12 +28,11 @@ function SidebarView({ pathname }: { pathname: string | null }) {
                 <Link
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-                    item.primary && 'bg-primary font-semibold text-primary-foreground hover:bg-primary/90',
-                    !item.primary && active && 'bg-sidebar-accent font-semibold text-foreground',
-                    !item.primary && !active && 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground',
-                  )}
+                  className={
+                    item.primary
+                      ? 'flex h-11 items-center gap-3 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50'
+                      : itemClass(active)
+                  }
                 >
                   <NavIcon href={item.href} className="size-[1.15rem]" strokeWidth={item.primary ? 2.6 : 2} />
                   {item.primary ? 'Catat cepat' : item.label}
@@ -36,6 +42,15 @@ function SidebarView({ pathname }: { pathname: string | null }) {
           })}
         </ul>
       </nav>
+      {/* Pengaturan terpisah dari menu utama, di bagian paling bawah. */}
+      <Link
+        href="/pengaturan"
+        aria-current={settingsActive ? 'page' : undefined}
+        className={cn('mt-auto', itemClass(settingsActive))}
+      >
+        <NavIcon href="/pengaturan" className="size-[1.15rem]" strokeWidth={2} />
+        Pengaturan
+      </Link>
     </aside>
   );
 }

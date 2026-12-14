@@ -170,8 +170,8 @@ Semester (nama, tanggal mulai–selesai)
 - Zona waktu tetap: Asia/Jakarta.
 
 ### 5.6 Navigasi
-- Di HP ada bilah bawah dengan menu: **Beranda** · **Kuliah** · **+** (catat cepat) · **Uang** · **Pengaturan**. Beranda adalah halaman pertama setelah login (sapaan + ringkasan Kuliah dan Uang); lihat `2026-12-14-pocketbook-beranda-design.md`.
-- Di laptop, menu yang sama tampil sebagai sidebar.
+- Di HP ada header berisi logo Pocketbook (menuju Beranda) di kiri dan ikon **Pengaturan** di kanan, serta bilah bawah dengan menu: **Beranda** · **Kuliah** · **+** (catat cepat) · **Uang**. Beranda adalah halaman pertama setelah login (sapaan + ringkasan Kuliah dan Uang); lihat `2026-12-14-pocketbook-beranda-design.md`.
+- Di laptop, menu yang sama tampil sebagai sidebar dengan logo di atas dan **Pengaturan** di bagian paling bawah; lihat `2026-12-14-pocketbook-header-design.md`.
 
 ### 5.7 Repo dan portofolio
 - Nama aplikasi dan repo: **Pocketbook** (`pocketbook`). Nama aplikasinya berbahasa Inggris, tetapi tampilan di dalamnya tetap berbahasa Indonesia.
