@@ -72,6 +72,24 @@
 - [ ] **Step 4:** Perintah yang sama → PASS; `npm run lint` → 0.
 - [ ] **Step 5:** Commit `feat(nav): tombol + setengah menyembul dan lingkaran hijau melebar`.
 
+### Task 4: Gundukan putih penanda menu (pembaruan)
+
+Spec: bagian "Pembaruan: gundukan putih penanda menu".
+
+**Files:**
+- Modify: `src/components/nav/bottom-nav.tsx`, `docs/superpowers/specs/2026-12-13-pocketbook-design.md` (§5.6 satu baris)
+- Test: `tests/components/bottom-nav.test.tsx`
+
+**Interfaces:**
+- Consumes: `NAV_ITEMS`, `isActive`, `tabTransition` (Task 1); `CatatButton` (Task 3, API tetap; tampilan lewat `className`).
+- Produces: `[data-nav-bump]` (li aria-hidden) di bilah dan di lapisan tangkap; kolomnya di properti CSS `--nav-bump`.
+
+- [ ] **Step 1: Tes gagal** — di `/kuliah`: kedua `[data-nav-bump]` ber-`--nav-bump` 1, tanpa `opacity-0`, ber-`motion-reduce:transition-none`; ikon Kuliah `-translate-y-[15px] scale-[1.18]`, ikon Beranda tidak; tanpa garis `bg-primary-ink`. Klik Uang → `--nav-bump` 3 dan ikon Uang naik, `aria-current` tetap di Kuliah; Ctrl+klik → tidak bergeser. Ketuk, pathname berganti, lalu kembali ke asal → gundukan di asal. `/pengaturan` setelah `/uang` → `opacity-0`, `--nav-bump` tetap 3. Tombol + `size-10` tanpa `-translate-y-1/2`; naik (`-translate-y-4`) hanya di `/catat`.
+- [ ] **Step 2:** `npx vitest run tests/components/bottom-nav.test.tsx` → FAIL.
+- [ ] **Step 3:** `bottom-nav.tsx`: state ketukan `{ href, from }` dibuang begitu pathname berubah; kolom terakhir disimpan untuk Pengaturan; gundukan `-top-5 size-14 rounded-full border bg-card [clip-path:inset(-8px_-8px_36px_-8px)]` bergeser `translate-x-[calc(var(--nav-bump)*100%)]`; satu `onClick` di `<nav>` untuk semua tautan (bilah, lapisan tangkap, +).
+- [ ] **Step 4:** Perintah yang sama → PASS; `npm test` → semua lolos; `npm run lint` → 0.
+- [ ] **Step 5:** Commit `feat(nav): gundukan putih penanda menu dan tombol + rata`.
+
 ## Verifikasi akhir
 - `npm test` → semua lolos; `npm run lint` → 0; `npx next typegen && npx tsc --noEmit` → 0; `npx next build` → 0.
-- Pane 375px: geser kedua arah, tombol + bulat penuh setengah menyembul, lingkaran hijau melebar lalu Catat tampil, konten bawah tidak tertutup bilah. Pane 1280px: sidebar diam, isi bergeser.
+- Pane 375px: geser kedua arah, gundukan putih meluncur ke menu yang diketuk, tombol + rata di bilah, lingkaran hijau melebar lalu Catat tampil, konten bawah tidak tertutup bilah. Pane 1280px: sidebar diam, isi bergeser.

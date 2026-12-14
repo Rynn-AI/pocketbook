@@ -28,3 +28,16 @@ Untuk tombol +: lapisan lingkaran milik sendiri (Web Animations) di atas layar, 
 
 ## Diserahkan ke pembangun
 Kurva percepatan, z-index, dan batas waktu lingkaran hijau.
+
+## Pembaruan: gundukan putih penanda menu (2026-12-14)
+
+Status: disetujui pemilik lewat demo ("Sudah, gas"). Menggantikan bentuk tombol + pilihan A di atas.
+
+- **Penanda menu aktif.** Garis tipis di atas ikon diganti gundukan putih (warna kartu, bergaris tepi seperti bilah) yang menonjol ±20px di atas bilah pada kolom menu aktif. Ikon menu aktif naik ke gundukan dan sedikit membesar; label tetap di bawah.
+- **Meluncur.** Saat pindah menu, gundukan meluncur ke kolom tujuan (±0,5 detik, sedikit memantul) begitu menu diketuk, tanpa menunggu halaman dimuat. Ctrl/klik tengah tidak menggeser gundukan.
+- **Tombol +.** Rata di bilah seperti menu lain: lingkaran hijau 40px, tidak menyembul. Saat Catat terbuka, gundukan pindah ke + dan tombolnya naik sedikit. Lingkaran hijau yang melebar saat ditekan tetap.
+- **Pengaturan** (tidak ada di bilah): gundukan memudar di tempat.
+- **"Kurangi gerakan"**: gundukan dan ikon pindah tanpa meluncur.
+- Sidebar laptop dan geser isi halaman tidak berubah.
+
+Pendekatan: satu elemen gundukan di dalam bilah bernama `bottom-nav` (ikut tergambar hidup selama transisi halaman), digeser per kolom dengan `translate`. Bagian gundukan di dalam bilah dipotong (`clip-path`), jadi warna bilah yang tembus pandang tetap sama dan garis tepi atas bilah tersambung ke lengkung gundukan. Alternatif: menggambar bilah sebagai satu path SVG yang lengkungnya dianimasikan — lebih mulus, tetapi animasi `d` belum didukung semua browser. Ditolak.
