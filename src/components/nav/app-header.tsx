@@ -11,7 +11,7 @@ const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-hero-for
  */
 export function AppHeader() {
   return (
-    <header className="hero-band -mx-4 mb-6 flex items-center justify-between rounded-b-[1.75rem] px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 md:hidden [main:has([data-home-hero])_&]:mb-0 [main:has([data-home-hero])_&]:rounded-b-none">
+    <header className="hero-band [view-transition-name:app-header] -mx-4 mb-6 flex items-center justify-between rounded-b-[1.75rem] px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 md:hidden [main:has([data-home-hero])_&]:mb-0 [main:has([data-home-hero])_&]:rounded-b-none">
       <Link
         href="/"
         className={`-ml-1 inline-flex h-11 items-center rounded-xl px-1 [&_svg]:rounded-[20%] [&_svg]:ring-1 [&_svg]:ring-hero-foreground/35 ${focusRing}`}

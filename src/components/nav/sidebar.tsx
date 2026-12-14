@@ -17,7 +17,7 @@ const itemClass = (active: boolean) =>
 function SidebarView({ pathname }: { pathname: string | null }) {
   const settingsActive = pathname !== null && isActive(pathname, '/pengaturan');
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar/70 px-4 py-6 backdrop-blur md:flex">
+    <aside className="sticky top-0 hidden [view-transition-name:sidebar] h-dvh w-60 shrink-0 flex-col border-r bg-sidebar/70 px-4 py-6 backdrop-blur md:flex">
       <Brand className="mb-8 px-2" />
       <nav aria-label="Navigasi utama">
         <ul className="space-y-1">

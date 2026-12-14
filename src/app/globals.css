@@ -153,6 +153,78 @@
   }
 }
 
+/*
+  Pindah menu (React <ViewTransition> di (app)/template.tsx, arah dari tabTransition).
+  Header, bilah bawah, dan sidebar diam di atas; hanya isi halaman yang bergeser 60px sambil memudar.
+*/
+::view-transition {
+  pointer-events: none;
+}
+/* Sisa halaman (root) berganti seketika: tanpa ini browser menambah pudar 0,25 detik di setiap
+   navigasi dan setiap isi yang selesai dimuat, padahal yang diminta hanya geser saat pindah menu. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(app-header),
+::view-transition-group(bottom-nav),
+::view-transition-group(sidebar) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(app-header),
+::view-transition-old(bottom-nav),
+::view-transition-old(sidebar) {
+  display: none;
+}
+::view-transition-new(app-header),
+::view-transition-new(bottom-nav),
+::view-transition-new(sidebar) {
+  animation: none;
+}
+::view-transition-old(.nav-forward) {
+  --pb-slide: -60px;
+  animation:
+    150ms ease-in both pb-fade reverse,
+    400ms ease-in-out both pb-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --pb-slide: 60px;
+  animation:
+    210ms ease-out 150ms both pb-fade,
+    400ms ease-in-out both pb-slide;
+}
+::view-transition-old(.nav-back) {
+  --pb-slide: 60px;
+  animation:
+    150ms ease-in both pb-fade reverse,
+    400ms ease-in-out both pb-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --pb-slide: -60px;
+  animation:
+    210ms ease-out 150ms both pb-fade,
+    400ms ease-in-out both pb-slide;
+}
+
+@keyframes pb-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pb-slide {
+  from {
+    translate: var(--pb-slide);
+  }
+  to {
+    translate: 0;
+  }
+}
+
 @keyframes deal-in {
   from {
     opacity: 0;
@@ -167,5 +239,11 @@
 @media (prefers-reduced-motion: reduce) {
   .deal-in {
     animation: none;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }
