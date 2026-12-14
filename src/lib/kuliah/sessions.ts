@@ -140,3 +140,13 @@ export function calendarDots(
   }
   return out;
 }
+
+/**
+ * Hari yang ditampilkan di Beranda: hari ini kalau ada sesi (termasuk yang batal, supaya
+ * batalnya terlihat), kalau tidak besok, kalau keduanya kosong null.
+ */
+export function homeDay<T>(days: { today: T[]; tomorrow: T[] }): { which: 'today' | 'tomorrow'; sessions: T[] } | null {
+  if (days.today.length > 0) return { which: 'today', sessions: days.today };
+  if (days.tomorrow.length > 0) return { which: 'tomorrow', sessions: days.tomorrow };
+  return null;
+}

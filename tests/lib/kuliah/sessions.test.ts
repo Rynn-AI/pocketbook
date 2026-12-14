@@ -1,6 +1,6 @@
 import {
   calendarDots, generateSessionDates, hasContent, nextSessionNumber, planScheduleChange,
-  previousSession, todayAndTomorrow, type ScheduleSlot, type SemesterRange,
+  homeDay, previousSession, todayAndTomorrow, type ScheduleSlot, type SemesterRange,
 } from '@/lib/kuliah/sessions';
 import type { ClassSessionRow } from '@/lib/kuliah/types';
 
@@ -186,5 +186,15 @@ describe('calendarDots', () => {
   it('sesi batal tidak dihitung', () => {
     const dots = calendarDots([at('2026-12-15', '#a', 'cancelled')]);
     expect(dots.has('2026-12-15')).toBe(false);
+  });
+});
+
+describe('homeDay', () => {
+  it('hari ini ada → hari ini', () => expect(homeDay({ today: ['a'], tomorrow: ['b'] })).toEqual({ which: 'today', sessions: ['a'] }));
+  it('hari ini kosong → besok', () => expect(homeDay({ today: [], tomorrow: ['b'] })).toEqual({ which: 'tomorrow', sessions: ['b'] }));
+  it('keduanya kosong → null', () => expect(homeDay({ today: [], tomorrow: [] })).toBeNull());
+  it('hari ini hanya sesi batal → tetap hari ini', () => {
+    const batal = { status: 'cancelled' };
+    expect(homeDay({ today: [batal], tomorrow: [{ status: 'scheduled' }] })?.which).toBe('today');
   });
 });
