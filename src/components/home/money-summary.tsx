@@ -40,7 +40,7 @@ export function MoneySummary({
         <div className="space-y-4">
           <div>
             <p className="text-sm font-medium text-muted-foreground">Total saldo</p>
-            <Amount value={total} className="mt-1 text-[2.25rem] leading-none font-extrabold tracking-[-0.03em]" />
+            <Amount value={total} roll className="mt-1 text-[2.25rem] leading-none font-extrabold tracking-[-0.03em]" />
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href="/uang/ringkasan" className={pill}>
                 <span aria-hidden="true" className="size-2 rounded-full bg-expense" />

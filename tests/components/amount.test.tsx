@@ -33,6 +33,41 @@ describe('Amount', () => {
   });
 });
 
+describe('Amount roll (bergulir)', () => {
+  const digits = (c: HTMLElement) =>
+    [...c.querySelectorAll<HTMLElement>('.digit-roll')].map((d) => d.style.getPropertyValue('--d'));
+
+  it('tiap digit bergulir dari 0 ke angkanya, urut kiri ke kanan', () => {
+    const { container } = render(<Amount value={1245000} roll />);
+    expect(digits(container)).toEqual(['1', '2', '4', '5', '0', '0', '0']);
+    const order = [...container.querySelectorAll<HTMLElement>('.digit-roll')].map((d) => d.style.getPropertyValue('--i'));
+    expect(order).toEqual(['0', '1', '2', '3', '4', '5', '6']);
+    // Kolom berisi 0–9; jendela setinggi satu digit memperlihatkan angka ke --d.
+    container.querySelectorAll('.digit-roll').forEach((d) => expect(d.textContent).toBe('0123456789'));
+  });
+
+  it('pembaca layar tetap mendapat nominal lengkap, .000 tetap redup', () => {
+    const { container } = render(<Amount value={1245000} roll />);
+    expect(screen.getByText('Rp 1.245.000')).toHaveClass('sr-only');
+    expect(container.querySelector('.opacity-40 .digit-roll')).not.toBeNull();
+  });
+
+  it('nol dan negatif', () => {
+    const zero = render(<Amount value={0} roll />);
+    expect(digits(zero.container)).toEqual(['0']);
+    zero.unmount();
+    const neg = render(<Amount value={-25000} roll />);
+    expect(screen.getByText('-Rp 25.000')).toBeInTheDocument();
+    expect(neg.container.querySelector('[aria-hidden="true"]')?.textContent?.startsWith('−')).toBe(true);
+    expect(digits(neg.container)).toEqual(['2', '5', '0', '0', '0']);
+  });
+
+  it('tanpa roll tidak ada digit bergulir', () => {
+    const { container } = render(<Amount value={1245000} />);
+    expect(container.querySelector('.digit-roll')).toBeNull();
+  });
+});
+
 describe('categoryIconFor', () => {
   it('kategori bawaan mendapat ikon sendiri, tanpa peduli huruf besar', () => {
     expect(categoryIconFor('Transport', 'expense')).toBe(Bus);

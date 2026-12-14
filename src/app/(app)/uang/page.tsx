@@ -52,6 +52,7 @@ async function UangContent() {
         <p className="text-sm font-medium text-muted-foreground">Total saldo</p>
         <Amount
           value={totals.total}
+          roll
           className="mt-1 text-[2.9rem] leading-none font-extrabold tracking-[-0.035em] md:text-[3.5rem]"
         />
         <div className="mt-5 flex flex-wrap gap-2">

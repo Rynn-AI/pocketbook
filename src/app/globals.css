@@ -248,8 +248,20 @@
   }
 }
 
+/* Total saldo bergulir (Amount roll): kolom 0–9 tiap digit naik dari 0 ke angkanya, bergiliran. */
+.digit-roll {
+  translate: 0 calc(var(--d) * -1em);
+  animation: digit-roll 900ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i, 0) * 40ms) both;
+}
+@keyframes digit-roll {
+  from {
+    translate: 0 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .deal-in {
+  .deal-in,
+  .digit-roll {
     animation: none;
   }
   ::view-transition-old(*),
