@@ -11,6 +11,7 @@ import { getActiveSemester, getSessionsInRange } from '@/lib/kuliah/queries';
 import { homeDay, todayAndTomorrow } from '@/lib/kuliah/sessions';
 import { computeTotals, computeWalletBalances } from '@/lib/money/balances';
 import { getAllTransactions, getCategories, getWalletData } from '@/lib/money/queries';
+import { snackProgress } from '@/lib/money/snack-limit';
 import { monthlySummary, recentTransactions } from '@/lib/money/summary';
 import { getAccount } from '@/lib/profile/queries';
 import { jakartaHourNow, todayJakartaNow } from '@/lib/today';
@@ -51,6 +52,7 @@ async function HomeContent() {
         total={total}
         income={income}
         expense={expense}
+        snack={snackProgress(account.snackLimit, txs, today)}
         recent={recentTransactions(txs, 3)}
         lookups={lookupsFrom(wallets, categories)}
       />

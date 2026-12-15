@@ -27,3 +27,16 @@ it('belum ada dompet → ajakan menambah dompet', () => {
   expect(screen.getByRole('link', { name: /Belum ada dompet/ })).toHaveAttribute('href', '/uang/dompet');
   expect(screen.queryByText('Total saldo')).toBeNull();
 });
+
+it('batas jajan tampil hanya bila sudah diatur', () => {
+  const props = { hasWallets: true, total: 0, income: 0, expense: 0, recent: [], lookups };
+  const { rerender } = render(<MoneySummary {...props} snack={null} />);
+  expect(screen.queryByText('Jajan bulan ini')).toBeNull();
+  rerender(
+    <MoneySummary
+      {...props}
+      snack={{ limit: 800_000, spent: 480_000, remaining: 320_000, ratio: 0.6, state: 'ok', perDay: 18_000 }}
+    />,
+  );
+  expect(screen.getByText('Jajan bulan ini')).toBeInTheDocument();
+});

@@ -33,7 +33,7 @@ Ini juga **proyek pertama pemilik**. Dia akan membangunnya dengan cara vibe codi
 - Aplikasi di Play Store atau file APK.
 - Banyak pengguna atau berbagi data. Hanya ada satu pengguna, yaitu pemilik.
 - Mode offline penuh. v1 butuh internet untuk menyimpan.
-- Anggaran (budget), grafik lanjutan, dan ekspor laporan.
+- Anggaran (budget) per kategori, grafik lanjutan, dan ekspor laporan. *(Batas jajan bulanan sederhana ditambahkan kemudian, lihat §5.3.)*
 - Acara kalender selain kuliah, seperti tugas atau ujian. *(keputusan penulis: ditunda supaya v1 kecil, lihat §7)*
 
 **Anti-sasaran** (gagal walaupun secara teknis berjalan)
@@ -101,6 +101,7 @@ Ada tiga cara yang dipertimbangkan. Semuanya memakai satu database online bersam
 - *Beranda uang*: total saldo, saldo per grup dan per dompet, serta pengeluaran bulan ini.
 - *Riwayat*: daftar transaksi per tanggal, dengan filter dompet, kategori, dan bulan.
 - *Ringkasan bulanan*: total pemasukan, total pengeluaran, dan pengeluaran per kategori. Daftar atau batang sederhana sudah cukup.
+- *Batas jajan bulanan* (opsional): diatur di Pengaturan, sisanya tampil di Beranda; lihat `2026-12-15-pocketbook-batas-jajan-design.md`.
 
 **Catat cepat** (wajib, kunci anti-sasaran)
 - Tombol "+" yang selalu terlihat di HP.

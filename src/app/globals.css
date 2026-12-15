@@ -27,6 +27,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -86,6 +87,8 @@
   --accent: #dee4b8;
   --accent-foreground: #3a2f28;
   --destructive: #a8452b;
+  /* Hanya untuk batang (bukan teks): ~3:1 di atas --muted. */
+  --warning: #b96f17;
   --border: #e0d4b9;
   --input: #d6c9ac;
   --ring: #6f8a3f;
