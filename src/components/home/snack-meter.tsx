@@ -36,7 +36,12 @@ export function SnackMeter({ progress }: { progress: SnackProgress }) {
       </div>
       <p className="mt-2 text-sm text-muted-foreground tabular-nums">
         {used}
-        {perDay !== null && ` · ± ${formatRupiah(perDay)}/hari`}
+        {perDay !== null && (
+          <>
+            {' · '}
+            <span className="whitespace-nowrap">± {formatRupiah(perDay)}/hari</span>
+          </>
+        )}
       </p>
     </div>
   );
