@@ -6,9 +6,11 @@ import { PageHeader, SectionHeading } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { Button } from '@/components/ui/button';
 import { getStorageUsage } from '@/lib/kuliah/queries';
+import { getCategories } from '@/lib/money/queries';
 import { getAccount } from '@/lib/profile/queries';
 import { signOut } from '@/app/login/actions';
 import { NicknameForm } from './nickname-form';
+import { SnackLimitForm } from './snack-limit-form';
 
 export const metadata: Metadata = { title: 'Pengaturan · Pocketbook' };
 
@@ -22,7 +24,7 @@ export default function PengaturanPage() {
 }
 
 async function PengaturanContent() {
-  const [account, usedBytes] = await Promise.all([getAccount(), getStorageUsage()]);
+  const [account, usedBytes, categories] = await Promise.all([getAccount(), getStorageUsage(), getCategories()]);
   const email = account.email ?? '-';
 
   return (
@@ -52,6 +54,12 @@ async function PengaturanContent() {
           <div className="p-4">
             <NicknameForm nickname={account.nickname} />
           </div>
+        </div>
+      </section>
+      <section aria-labelledby="batas-jajan" className="mt-8">
+        <SectionHeading id="batas-jajan" title="Batas jajan" />
+        <div className="surface p-4">
+          <SnackLimitForm limit={account.snackLimit} categories={categories.filter((c) => c.kind === 'expense')} />
         </div>
       </section>
       <section aria-labelledby="penyimpanan" className="mt-8">
