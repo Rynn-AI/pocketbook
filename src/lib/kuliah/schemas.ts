@@ -117,3 +117,20 @@ export const documentInputSchema = z.object({
 });
 
 export type DocumentInput = z.output<typeof documentInputSchema>;
+
+/** Tugas atau ujian satu mata kuliah. Ruang hanya dipakai ujian. */
+export const taskInputSchema = z
+  .object({
+    courseId: z.uuid({ error: 'Pilih mata kuliah' }),
+    kind: z.enum(['tugas', 'ujian'], { error: 'Pilih Tugas atau Ujian' }),
+    title: z.string().trim().min(1, { error: 'Judul wajib diisi' }).max(80, { error: 'Judul maksimal 80 karakter' }),
+    dueOn: isoDate,
+    /** Kosong = tanpa jam. */
+    dueTime: z.union([z.literal(''), clock], { error: MSG.time }).transform((v) => v || undefined).optional(),
+    location: optionalText(60, 'Ruangan maksimal 60 karakter'),
+    notes: optionalText(500, 'Catatan maksimal 500 karakter'),
+  })
+  .transform((t) => (t.kind === 'ujian' ? t : { ...t, location: undefined }));
+
+export type TaskInputValue = z.input<typeof taskInputSchema>;
+export type TaskInput = z.output<typeof taskInputSchema>;

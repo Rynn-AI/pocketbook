@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import {
   COURSE_COLORS, courseInputSchema, documentInputSchema, photoInputSchema, scheduleListSchema,
-  semesterInputSchema, sessionContentSchema, sessionEditSchema,
+  semesterInputSchema, sessionContentSchema, sessionEditSchema, taskInputSchema,
 } from '@/lib/kuliah/schemas';
 import { MAX_DOCUMENT_BYTES } from '@/lib/kuliah/storage';
 
@@ -55,4 +55,28 @@ describe('sesi, foto, dokumen', () => {
     expect(documentInputSchema.safeParse({
       title: 'Silabus', path: 'u/c/a.pdf', fileName: 'a.pdf', mimeType: 'application/pdf', sizeBytes: MAX_DOCUMENT_BYTES + 1,
     }).success).toBe(false));
+});
+
+describe('taskInputSchema', () => {
+  const base = { courseId: '11111111-1111-4111-8111-111111111111', kind: 'ujian', title: 'UTS', dueOn: '2026-12-18' };
+  const error = (o: object) => taskInputSchema.safeParse({ ...base, ...o }).error?.issues[0]?.message;
+
+  it('jam, ruang, dan catatan boleh kosong', () => {
+    expect(taskInputSchema.parse({ ...base, dueTime: '', location: ' ', notes: '' })).toEqual(base);
+  });
+
+  it('ruang hanya disimpan untuk ujian', () => {
+    expect(taskInputSchema.parse({ ...base, location: 'R.401' })).toMatchObject({ location: 'R.401' });
+    expect(taskInputSchema.parse({ ...base, kind: 'tugas', location: 'R.401' }).location).toBeUndefined();
+  });
+
+  it('pesan galat yang jelas', () => {
+    expect(error({ courseId: '' })).toBe('Pilih mata kuliah');
+    expect(error({ title: '  ' })).toBe('Judul wajib diisi');
+    expect(error({ title: 'x'.repeat(81) })).toBe('Judul maksimal 80 karakter');
+    expect(error({ dueOn: '' })).toBe('Tanggal tidak valid');
+    expect(error({ dueTime: '25:00' })).toBe('Jam tidak valid');
+    expect(error({ kind: 'kuis' })).toBe('Pilih Tugas atau Ujian');
+    expect(error({ notes: 'x'.repeat(501) })).toBe('Catatan maksimal 500 karakter');
+  });
 });

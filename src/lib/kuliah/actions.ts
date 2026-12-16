@@ -17,7 +17,9 @@ import {
   semesterInputSchema,
   sessionContentSchema,
   sessionEditSchema,
+  taskInputSchema,
   type SemesterInput,
+  type TaskInput,
 } from './schemas';
 import { planScheduleChange } from './sessions';
 import { STORAGE_BUCKET, isOwnedPath } from './storage';
@@ -531,5 +533,86 @@ export async function deleteCourseDocument(id: string): Promise<ActionResult> {
   if (storageError) return dbError('deleteCourseDocument storage', storageError);
   const { error } = await supabase.from('course_documents').delete().eq('id', id);
   if (error) return dbError('deleteCourseDocument', error);
+  return done();
+}
+
+// ===== Tugas & ujian =====
+
+function taskColumns(t: TaskInput) {
+  return {
+    course_id: t.courseId,
+    kind: t.kind,
+    title: t.title,
+    due_on: t.dueOn,
+    due_time: t.dueTime ?? null,
+    location: t.location ?? null,
+    notes: t.notes ?? null,
+  };
+}
+
+export async function createTask(input: unknown): Promise<ActionResult> {
+  const parsed = parse(taskInputSchema, input);
+  if (!parsed.ok) return parsed;
+  const auth = await authed();
+  if (!auth) return { ok: false, error: SESSION_EXPIRED };
+
+  try {
+    if (!(await exists(auth.supabase, 'courses', parsed.data.courseId))) return { ok: false, error: NOT_FOUND };
+    const { error } = await auth.supabase.from('tasks').insert(taskColumns(parsed.data));
+    if (error) return dbError('createTask', error);
+  } catch (error) {
+    return dbError('createTask', error);
+  }
+  return done();
+}
+
+export async function updateTask(id: string, input: unknown): Promise<ActionResult> {
+  if (!isUuid(id)) return { ok: false, error: NOT_FOUND };
+  const parsed = parse(taskInputSchema, input);
+  if (!parsed.ok) return parsed;
+  const auth = await authed();
+  if (!auth) return { ok: false, error: SESSION_EXPIRED };
+
+  try {
+    if (!(await exists(auth.supabase, 'courses', parsed.data.courseId))) return { ok: false, error: NOT_FOUND };
+    const { data, error } = await auth.supabase
+      .from('tasks')
+      // Ujian tidak dicentang: tugas yang diubah menjadi ujian kehilangan tanda selesainya.
+      .update({ ...taskColumns(parsed.data), ...(parsed.data.kind === 'ujian' ? { done_at: null } : {}) })
+      .eq('id', id)
+      .select('id');
+    if (error) return dbError('updateTask', error);
+    if (data.length === 0) return { ok: false, error: NOT_FOUND };
+  } catch (error) {
+    return dbError('updateTask', error);
+  }
+  return done();
+}
+
+/** Centang atau batalkan centang satu tugas (ujian selesai sendiri setelah harinya lewat). */
+export async function setTaskDone(id: string, isDone: boolean): Promise<ActionResult> {
+  if (!isUuid(id)) return { ok: false, error: NOT_FOUND };
+  const auth = await authed();
+  if (!auth) return { ok: false, error: SESSION_EXPIRED };
+
+  const { data, error } = await auth.supabase
+    .from('tasks')
+    .update({ done_at: isDone ? new Date().toISOString() : null })
+    .eq('id', id)
+    .eq('kind', 'tugas')
+    .select('id');
+  if (error) return dbError('setTaskDone', error);
+  if (data.length === 0) return { ok: false, error: NOT_FOUND };
+  return done();
+}
+
+export async function deleteTask(id: string): Promise<ActionResult> {
+  if (!isUuid(id)) return { ok: false, error: NOT_FOUND };
+  const auth = await authed();
+  if (!auth) return { ok: false, error: SESSION_EXPIRED };
+
+  const { data, error } = await auth.supabase.from('tasks').delete().eq('id', id).select('id');
+  if (error) return dbError('deleteTask', error);
+  if (data.length === 0) return { ok: false, error: NOT_FOUND };
   return done();
 }

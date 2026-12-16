@@ -1,10 +1,12 @@
 import 'server-only';
+import { addDays } from '@/lib/dates';
 import { fetchAllPages } from '@/lib/fetch-all-pages';
 import { isUuid } from '@/lib/ids';
 import { createClient } from '@/lib/supabase/server';
 import { SESSION_COLUMNS, toSessionRow } from './rows';
 import { previousSession } from './sessions';
 import { STORAGE_BUCKET } from './storage';
+import { SOON_DAYS } from './tasks';
 import type {
   ClassSessionRow,
   CourseDocumentRow,
@@ -13,6 +15,8 @@ import type {
   SemesterBreakRow,
   SemesterRow,
   SessionPhotoRow,
+  TaskKind,
+  TaskRow,
 } from './types';
 
 /** Signed URL file privat berlaku 1 jam. */
@@ -25,8 +29,12 @@ const SCHEDULE_COLUMNS = 'id, course_id, weekday, start_time, end_time, location
 const PHOTO_COLUMNS = 'id, session_id, storage_path, size_bytes, width, height, created_at';
 const DOCUMENT_COLUMNS = 'id, course_id, title, file_name, mime_type, storage_path, size_bytes, created_at';
 
+const TASK_COLUMNS =
+  'id, course_id, kind, title, due_on, due_time, location, notes, done_at, course:courses(id, name, color)';
+
 export type SemesterWithBreaks = SemesterRow & { breaks: SemesterBreakRow[] };
 export type SessionWithCourse = ClassSessionRow & { course: Pick<CourseRow, 'id' | 'name' | 'color'> };
+export type TaskWithCourse = TaskRow & { course: Pick<CourseRow, 'id' | 'name' | 'color'> };
 /** url/downloadUrl null kalau tautan gagal dibuat; dokumen tetap tampil supaya bisa dihapus. */
 export type DocumentWithUrls = CourseDocumentRow & { url: string | null; downloadUrl: string | null };
 export type PhotoWithUrl = SessionPhotoRow & { url: string };
@@ -228,4 +236,63 @@ export async function getSchedulesForCourses(courseIds: string[]): Promise<Sched
     .order('start_time');
   if (error) fail('jadwal', error);
   return data;
+}
+
+const toTask = <T extends { kind: string }>(r: T) => ({ ...r, kind: r.kind as TaskKind });
+
+/** Semua tugas dan ujian, dari semester mana pun. */
+export async function getTasks(): Promise<TaskWithCourse[]> {
+  const supabase = await createClient();
+  const rows = await fetchAllPages(async (from, to) => {
+    const { data, error } = await supabase.from('tasks').select(TASK_COLUMNS).order('due_on').order('id').range(from, to);
+    if (error) fail('tugas', error);
+    return data;
+  });
+  return rows.map(toTask);
+}
+
+/** Untuk Beranda: tugas yang belum dicentang dan ujian yang belum lewat, sampai 7 hari lagi. */
+export async function getUpcomingTasks(today: string): Promise<TaskWithCourse[]> {
+  const supabase = await createClient();
+  const rows = await fetchAllPages(async (from, to) => {
+    const { data, error } = await supabase
+      .from('tasks')
+      .select(TASK_COLUMNS)
+      .is('done_at', null)
+      .lte('due_on', addDays(today, SOON_DAYS))
+      .or(`kind.eq.tugas,due_on.gte.${today}`)
+      .order('due_on')
+      .order('id')
+      .range(from, to);
+    if (error) fail('tugas', error);
+    return data;
+  });
+  return rows.map(toTask);
+}
+
+/** Tugas dan ujian dari `from` s.d. `to` (inklusif) untuk kalender. */
+export async function getTasksInRange(from: string, to: string): Promise<TaskWithCourse[]> {
+  const supabase = await createClient();
+  const rows = await fetchAllPages(async (start, end) => {
+    const { data, error } = await supabase
+      .from('tasks')
+      .select(TASK_COLUMNS)
+      .gte('due_on', from)
+      .lte('due_on', to)
+      .order('due_on')
+      .order('due_time', { nullsFirst: false })
+      .order('id')
+      .range(start, end);
+    if (error) fail('tugas', error);
+    return data;
+  });
+  return rows.map(toTask);
+}
+
+export async function getTask(id: string): Promise<TaskWithCourse | null> {
+  if (!isUuid(id)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from('tasks').select(TASK_COLUMNS).eq('id', id).maybeSingle();
+  if (error) fail('tugas', error);
+  return data && toTask(data);
 }
