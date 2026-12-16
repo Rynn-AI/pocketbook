@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
 const TABS = [
   { href: '/kuliah', label: 'Hari ini', exact: true },
   { href: '/kuliah/kalender', label: 'Kalender', exact: false },
-  { href: '/kuliah/matkul', label: 'Mata kuliah', exact: false },
+  { href: '/kuliah/tugas', label: 'Tugas', exact: false },
+  { href: '/kuliah/matkul', label: 'Matkul', exact: false },
 ] as const;
 
 function TabsView({ pathname }: { pathname: string | null }) {
@@ -42,7 +43,7 @@ function ActiveTabs() {
   return <TabsView pathname={usePathname()} />;
 }
 
-/** Tab Hari ini · Kalender · Mata kuliah. Sorotan menyusul setelah pathname tersedia. */
+/** Tab Hari ini · Kalender · Tugas · Matkul. Sorotan menyusul setelah pathname tersedia. */
 export function KuliahTabs() {
   return (
     <Suspense fallback={<TabsView pathname={null} />}>
