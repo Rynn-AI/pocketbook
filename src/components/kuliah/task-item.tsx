@@ -55,19 +55,22 @@ export function TaskItem({
           className="min-w-0 flex-1 rounded-2xl py-2.5 pr-3 pl-1 transition-colors hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <span className={cn('block font-medium break-words', done && 'text-muted-foreground line-through')}>{task.title}</span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-            <span className={cn('font-medium tabular-nums', late ? 'text-destructive' : !done && 'text-foreground')}>
-              {late && showLate && 'Terlambat · '}
-              {dueLabel(task, today)}
+          <span
+            className={cn(
+              'mt-0.5 block text-sm font-medium tabular-nums',
+              late ? 'text-destructive' : done ? 'text-muted-foreground' : 'text-foreground',
+            )}
+          >
+            {late && showLate && 'Terlambat · '}
+            {dueLabel(task, today)}
+          </span>
+          <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: task.course.color }} />
+            <span className="truncate">
+              {exam && 'Ujian '}
+              {task.course.name}
             </span>
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: task.course.color }} />
-              <span className="truncate">
-                {exam && 'Ujian '}
-                {task.course.name}
-              </span>
-            </span>
-            {task.location && <span>{task.location}</span>}
+            {task.location && <span className="max-w-1/2 shrink-0 truncate">· {task.location}</span>}
           </span>
         </Link>
       </div>
