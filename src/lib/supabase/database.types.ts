@@ -387,6 +387,57 @@ export type Database = {
           },
         ]
       }
+      tasks: {
+        Row: {
+          course_id: string
+          created_at: string
+          done_at: string | null
+          due_on: string
+          due_time: string | null
+          id: string
+          kind: string
+          location: string | null
+          notes: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          done_at?: string | null
+          due_on: string
+          due_time?: string | null
+          id?: string
+          kind: string
+          location?: string | null
+          notes?: string | null
+          title: string
+          user_id?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          done_at?: string | null
+          due_on?: string
+          due_time?: string | null
+          id?: string
+          kind?: string
+          location?: string | null
+          notes?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           amount: number
