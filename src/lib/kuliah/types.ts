@@ -76,3 +76,19 @@ export interface CourseDocumentRow {
   size_bytes: number;
   created_at: string;
 }
+
+export type TaskKind = 'tugas' | 'ujian';
+
+export interface TaskRow {
+  id: string;
+  course_id: string;
+  kind: TaskKind;
+  title: string;
+  due_on: string;
+  due_time: string | null;
+  /** Hanya untuk ujian. */
+  location: string | null;
+  notes: string | null;
+  /** Hanya untuk tugas; ujian selesai sendiri setelah harinya lewat. */
+  done_at: string | null;
+}
