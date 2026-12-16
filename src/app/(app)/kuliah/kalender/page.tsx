@@ -4,11 +4,13 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { KuliahTabs } from '@/components/kuliah/kuliah-tabs';
 import { SessionCard } from '@/components/kuliah/session-card';
+import { TaskChip } from '@/components/kuliah/task-chip';
 import { PageHeader } from '@/components/page-header';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { addDays, isDateKey, monthGrid, monthKey, shiftMonth, startOfWeek } from '@/lib/dates';
-import { getSessionsInRange, type SessionWithCourse } from '@/lib/kuliah/queries';
+import { getSessionsInRange, getTasksInRange, type SessionWithCourse, type TaskWithCourse } from '@/lib/kuliah/queries';
 import { calendarDots } from '@/lib/kuliah/sessions';
+import { taskDates } from '@/lib/kuliah/tasks';
 import { WEEKDAYS, formatSessionDate, formatShortDate } from '@/lib/kuliah/time';
 import { todayJakartaNow } from '@/lib/today';
 import { cn } from '@/lib/utils';
@@ -95,12 +97,23 @@ function Toolbar({
   );
 }
 
-function WeekView({ start, today, sessions }: { start: string; today: string; sessions: SessionWithCourse[] }) {
+function WeekView({
+  start,
+  today,
+  sessions,
+  tasks,
+}: {
+  start: string;
+  today: string;
+  sessions: SessionWithCourse[];
+  tasks: TaskWithCourse[];
+}) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   return (
     <ol className="space-y-4 lg:grid lg:grid-cols-7 lg:gap-2 lg:space-y-0">
       {days.map((d) => {
         const list = sessions.filter((s) => s.occurs_on === d);
+        const due = tasks.filter((t) => t.due_on === d);
         const isToday = d === today;
         return (
           <li
@@ -112,8 +125,8 @@ function WeekView({ start, today, sessions }: { start: string; today: string; se
               {formatSessionDate(d)}
               {isToday && <span className="ml-1.5 lg:hidden">· Hari ini</span>}
             </h3>
-            {list.length === 0 ? (
-              <p className="text-sm text-muted-foreground" aria-label="Tidak ada kuliah">
+            {list.length + due.length === 0 ? (
+              <p className="text-sm text-muted-foreground" aria-label="Tidak ada kuliah, tugas, atau ujian">
                 —
               </p>
             ) : (
@@ -126,6 +139,11 @@ function WeekView({ start, today, sessions }: { start: string; today: string; se
                     <div className="hidden lg:block">
                       <SessionCard session={s} course={s.course} compact />
                     </div>
+                  </li>
+                ))}
+                {due.map((t) => (
+                  <li key={t.id}>
+                    <TaskChip task={t} today={today} />
                   </li>
                 ))}
               </ul>
@@ -142,13 +160,16 @@ function MonthView({
   grid,
   today,
   sessions,
+  tasks,
 }: {
   month: string;
   grid: string[][];
   today: string;
   sessions: SessionWithCourse[];
+  tasks: TaskWithCourse[];
 }) {
   const dots = calendarDots(sessions);
+  const dueDates = taskDates(tasks);
   return (
     <div className="surface p-2">
       <div className="grid grid-cols-7 pb-1 text-center text-xs font-semibold text-muted-foreground" aria-hidden="true">
@@ -162,11 +183,13 @@ function MonthView({
           const isToday = d === today;
           const dot = dots.get(d);
           const count = dot ? dot.colors.length + dot.extra : 0;
+          const due = dueDates.get(d) ?? 0;
+          const label = [count > 0 && `${count} kuliah`, due > 0 && `${due} tugas atau ujian`].filter(Boolean).join(', ');
           return (
             <li key={d}>
               <Link
                 href={href('minggu', d)}
-                aria-label={`${formatSessionDate(d)}: ${count === 0 ? 'tidak ada kuliah' : `${count} kuliah`}`}
+                aria-label={`${formatSessionDate(d)}: ${label || 'kosong'}`}
                 aria-current={isToday ? 'date' : undefined}
                 className={cn(
                   'flex aspect-square flex-col items-center justify-start gap-1 rounded-xl pt-1.5 text-sm tabular-nums transition-colors hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:aspect-auto sm:h-16',
@@ -175,12 +198,14 @@ function MonthView({
                 )}
               >
                 {Number(d.slice(8))}
-                {dot && (
+                {(dot || due > 0) && (
                   <span aria-hidden="true" className="flex items-center gap-0.5">
-                    {dot.colors.map((c, i) => (
+                    {dot?.colors.map((c, i) => (
                       <span key={i} className="size-1.5 rounded-full ring-1 ring-card" style={{ backgroundColor: c }} />
                     ))}
-                    {dot.extra > 0 && <span className="text-[0.6rem] leading-none font-semibold">+{dot.extra}</span>}
+                    {dot && dot.extra > 0 && <span className="text-[0.6rem] leading-none font-semibold">+{dot.extra}</span>}
+                    {/* Wajik = ada tugas atau ujian; warnanya ikut teks supaya beda dari titik kuliah. */}
+                    {due > 0 && <span className="ml-0.5 size-1.5 rotate-45 bg-current" />}
                   </span>
                 )}
               </Link>
@@ -188,6 +213,16 @@ function MonthView({
           );
         })}
       </ol>
+      <p className="flex flex-wrap gap-x-4 gap-y-1 px-2 pt-3 pb-1 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+          Kuliah
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-1.5 rotate-45 bg-foreground" />
+          Tugas atau ujian
+        </span>
+      </p>
     </div>
   );
 }
@@ -201,7 +236,7 @@ async function KalenderContent({ searchParams }: Pick<PageProps<'/kuliah/kalende
   if (view === 'minggu') {
     const start = startOfWeek(date);
     const end = addDays(start, 6);
-    const sessions = await getSessionsInRange(start, end);
+    const [sessions, tasks] = await Promise.all([getSessionsInRange(start, end), getTasksInRange(start, end)]);
     return (
       <>
         <Toolbar
@@ -212,14 +247,15 @@ async function KalenderContent({ searchParams }: Pick<PageProps<'/kuliah/kalende
           next={href('minggu', addDays(start, 7))}
           resetLabel="Minggu ini"
         />
-        <WeekView start={start} today={today} sessions={sessions} />
+        <WeekView start={start} today={today} sessions={sessions} tasks={tasks} />
       </>
     );
   }
 
   const month = monthKey(date);
   const grid = monthGrid(month);
-  const sessions = await getSessionsInRange(grid[0][0], grid[grid.length - 1][6]);
+  const range = [grid[0][0], grid[grid.length - 1][6]] as const;
+  const [sessions, tasks] = await Promise.all([getSessionsInRange(...range), getTasksInRange(...range)]);
   return (
     <>
       <Toolbar
@@ -230,7 +266,7 @@ async function KalenderContent({ searchParams }: Pick<PageProps<'/kuliah/kalende
         next={href('bulan', `${shiftMonth(month, 1)}-01`)}
         resetLabel="Bulan ini"
       />
-      <MonthView month={month} grid={grid} today={today} sessions={sessions} />
+      <MonthView month={month} grid={grid} today={today} sessions={sessions} tasks={tasks} />
     </>
   );
 }

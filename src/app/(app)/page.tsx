@@ -3,11 +3,12 @@ import { Suspense } from 'react';
 import { HomeHero } from '@/components/home/home-hero';
 import { KuliahSummary } from '@/components/home/kuliah-summary';
 import { MoneySummary } from '@/components/home/money-summary';
+import { TaskSummary } from '@/components/home/task-summary';
 import { lookupsFrom } from '@/components/money/tx-item';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { addDays, monthKey } from '@/lib/dates';
 import { formatLongDate, greeting } from '@/lib/greeting';
-import { getActiveSemester, getSessionsInRange } from '@/lib/kuliah/queries';
+import { getActiveSemester, getSessionsInRange, getUpcomingTasks } from '@/lib/kuliah/queries';
 import { homeDay, todayAndTomorrow } from '@/lib/kuliah/sessions';
 import { computeTotals, computeWalletBalances } from '@/lib/money/balances';
 import { getAllTransactions, getCategories, getWalletData } from '@/lib/money/queries';
@@ -37,9 +38,11 @@ async function HomeContent() {
     getAllTransactions(),
     getCategories(),
   ]);
-  const day = active
-    ? homeDay(todayAndTomorrow(await getSessionsInRange(today, addDays(today, 1)), today))
-    : null;
+  const [sessions, tasks] = await Promise.all([
+    active ? getSessionsInRange(today, addDays(today, 1)) : [],
+    getUpcomingTasks(today),
+  ]);
+  const day = homeDay(todayAndTomorrow(sessions, today));
   const total = computeTotals(groups, wallets, computeWalletBalances(wallets, txs)).total;
   const { income, expense } = monthlySummary(txs, monthKey(today));
 
@@ -47,6 +50,7 @@ async function HomeContent() {
     <section className="space-y-9">
       <HomeHero title={greeting(hour, account.nickname)} date={formatLongDate(today)} />
       <KuliahSummary hasSemester={active !== null} day={day} />
+      <TaskSummary tasks={tasks} today={today} />
       <MoneySummary
         hasWallets={wallets.length > 0}
         total={total}

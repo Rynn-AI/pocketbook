@@ -34,7 +34,7 @@ Ini juga **proyek pertama pemilik**. Dia akan membangunnya dengan cara vibe codi
 - Banyak pengguna atau berbagi data. Hanya ada satu pengguna, yaitu pemilik.
 - Mode offline penuh. v1 butuh internet untuk menyimpan.
 - Anggaran (budget) per kategori, grafik lanjutan, dan ekspor laporan. *(Batas jajan bulanan sederhana ditambahkan kemudian, lihat §5.3.)*
-- Acara kalender selain kuliah, seperti tugas atau ujian. *(keputusan penulis: ditunda supaya v1 kecil, lihat §7)*
+- Acara kalender selain kuliah, tugas, dan ujian. (Tugas dan ujian ditambahkan 2026-12-16; lihat `2026-12-16-pocketbook-tugas-ujian-design.md`.)
 
 **Anti-sasaran** (gagal walaupun secara teknis berjalan)
 - Mencatat satu pengeluaran di HP terasa lambat atau ribet. Kalau mencatat jajan butuh lebih dari sekitar 10 detik, aplikasi akan berhenti dipakai.
@@ -150,7 +150,8 @@ Semester (nama, tanggal mulai–selesai)
 
 **Tampilan**
 - *Hari ini*: kuliah hari ini dan besok. Ini jadi layar pembuka bagian kuliah.
-- *Kalender*: tampilan minggu (utama) dan bulan, dengan warna per mata kuliah.
+- *Kalender*: tampilan minggu (utama) dan bulan, dengan warna per mata kuliah. Tugas dan ujian tampil di harinya.
+- *Tugas*: daftar tugas (bisa dicentang) dan ujian per mata kuliah; yang terdekat juga tampil di Beranda. Lihat `2026-12-16-pocketbook-tugas-ujian-design.md`.
 - *Mata kuliah*: daftar sesi beserta tanda apakah sesi sudah ada foto atau catatan, plus tab **Dokumen** (bisa dibuka atau diunduh).
 - *Sesi*: topik, foto (bisa diperbesar), dan catatan. Di sesi yang sama juga ada tautan cepat ke **sesi sebelumnya** dari mata kuliah itu. *(usul penulis)*
 
